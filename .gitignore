@@ -94,3 +94,4 @@ worktrees/
 CLAUDE.md
 AGENTS.md
 firebase-debug.log
+composer.lock
