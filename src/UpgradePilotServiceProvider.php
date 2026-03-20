@@ -80,14 +80,20 @@ class UpgradePilotServiceProvider extends ServiceProvider
                 __DIR__ . '/../resources/breaking-changes' => resource_path('upgrade-pilot/breaking-changes'),
             ], 'upgrade-pilot-rules');
 
-            $this->commands([
+            $commands = [
                 AnalyzeCommand::class,
                 CheckPackagesCommand::class,
                 CiCommand::class,
                 FixCommand::class,
                 ReportCommand::class,
-                WizardCommand::class,
-            ]);
+            ];
+
+            // WizardCommand requires Laravel Prompts (Laravel 10+)
+            if (function_exists('Laravel\Prompts\select')) {
+                $commands[] = WizardCommand::class;
+            }
+
+            $this->commands($commands);
         }
 
         // Load views for Filament widget
