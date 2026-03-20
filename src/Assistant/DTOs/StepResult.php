@@ -11,10 +11,10 @@ final class StepResult
         public readonly StepCategory $category,
         public readonly bool $success,
         public readonly string $description,
+        public readonly RollbackData $rollbackData,
         public readonly array $filesModified = [],
         public readonly ?string $diff = null,
         public readonly ?string $error = null,
-        public readonly ?RollbackData $rollbackData = null,
     ) {}
 
     public function toArray(): array
@@ -27,7 +27,7 @@ final class StepResult
             'files_modified' => $this->filesModified,
             'diff' => $this->diff,
             'error' => $this->error,
-            'rollback_data' => $this->rollbackData?->toArray(),
+            'rollback_data' => $this->rollbackData->toArray(),
         ];
     }
 }

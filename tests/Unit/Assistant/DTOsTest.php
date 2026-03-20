@@ -244,19 +244,21 @@ class DTOsTest extends TestCase
 
     public function test_step_result_failed_with_error(): void
     {
+        $rollback = new RollbackData(strategy: 'none');
         $result = new StepResult(
             stepId: 'transform-config',
             category: StepCategory::Transformation,
             success: false,
             description: 'Failed to transform config',
             error: 'File not found: config/app.php',
+            rollbackData: $rollback,
         );
 
         $this->assertFalse($result->success);
         $this->assertSame('File not found: config/app.php', $result->error);
         $this->assertSame([], $result->filesModified);
         $this->assertNull($result->diff);
-        $this->assertNull($result->rollbackData);
+        $this->assertSame($rollback, $result->rollbackData);
     }
 
     public function test_step_result_manual_category(): void
@@ -266,6 +268,7 @@ class DTOsTest extends TestCase
             category: StepCategory::Manual,
             success: true,
             description: 'Manual review completed',
+            rollbackData: new RollbackData(strategy: 'none'),
         );
 
         $this->assertSame(StepCategory::Manual, $result->category);
@@ -300,17 +303,18 @@ class DTOsTest extends TestCase
         ], $array['rollback_data']);
     }
 
-    public function test_step_result_to_array_without_rollback(): void
+    public function test_step_result_to_array_with_empty_rollback(): void
     {
         $result = new StepResult(
             stepId: 'step-2',
             category: StepCategory::Manual,
             success: true,
             description: 'Done',
+            rollbackData: new RollbackData(strategy: 'none'),
         );
 
         $array = $result->toArray();
-        $this->assertNull($array['rollback_data']);
+        $this->assertSame('none', $array['rollback_data']['strategy']);
     }
 
     // ── SessionProgress ─────────────────────────────────────────────
