@@ -43,7 +43,7 @@ class PackagistClient
 
     public function __construct()
     {
-        $config = config('upgrade-pilot.packagist', []);
+        $config = config('upgrade-pilot.packagist') ?? [];
         $this->apiUrl = $config['api_url'] ?? 'https://repo.packagist.org/p2/';
         $this->timeout = $config['timeout'] ?? 15;
         $this->cacheTtl = $config['cache_ttl'] ?? 3600;

@@ -17,8 +17,8 @@ class CodeScanner
 
     public function __construct(?array $scanDirs = null, ?array $excludePatterns = null)
     {
-        $this->scanDirs = $scanDirs ?? config('upgrade-pilot.scan_directories', ['app', 'config', 'routes', 'database', 'tests']);
-        $this->excludePatterns = $excludePatterns ?? config('upgrade-pilot.exclude_patterns', ['vendor/*', 'node_modules/*']);
+        $this->scanDirs = $scanDirs ?? config('upgrade-pilot.scan_directories') ?? ['app', 'config', 'routes', 'database', 'tests'];
+        $this->excludePatterns = $excludePatterns ?? config('upgrade-pilot.exclude_patterns') ?? ['vendor/*', 'node_modules/*'];
         $this->astAnalyzer = new AstAnalyzer();
     }
 

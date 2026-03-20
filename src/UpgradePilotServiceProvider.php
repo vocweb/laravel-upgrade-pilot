@@ -61,7 +61,7 @@ class UpgradePilotServiceProvider extends ServiceProvider
                 $app->make(ChangeDatabase::class),
                 $app->make(RiskCalculator::class),
                 $app->make(PackagistClient::class),
-                $app['config']->get('upgrade-pilot')
+                $app['config']->get('upgrade-pilot') ?? []
             );
         });
     }
@@ -105,7 +105,7 @@ class UpgradePilotServiceProvider extends ServiceProvider
      */
     protected function registerCustomRuleProviders(): void
     {
-        $providers = $this->app['config']->get('upgrade-pilot.custom_rule_providers', []);
+        $providers = $this->app['config']->get('upgrade-pilot.custom_rule_providers') ?? [];
 
         if (empty($providers)) {
             return;

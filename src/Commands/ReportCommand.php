@@ -32,7 +32,7 @@ class ReportCommand extends Command
         }
 
         $outputDir = $this->option('output')
-            ?: config('upgrade-pilot.report.output_path', storage_path('upgrade-pilot'));
+            ?: config('upgrade-pilot.report.output_path') ?? storage_path('upgrade-pilot');
 
         File::ensureDirectoryExists($outputDir);
 
