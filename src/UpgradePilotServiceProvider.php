@@ -71,7 +71,19 @@ class UpgradePilotServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->singleton(TransformerRegistry::class);
+        $this->app->singleton(TransformerRegistry::class, function ($app) {
+            $registry = new TransformerRegistry();
+
+            // Register built-in transformers
+            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\KernelToBootstrapTransformer());
+            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\ConsoleKernelToBootstrapTransformer());
+            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\ExceptionHandlerTransformer());
+            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\ServiceProviderConsolidationTransformer());
+            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\MiddlewareTrustProxiesTransformer());
+            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\SlimSkeletonTransformer());
+
+            return $registry;
+        });
         $this->app->singleton(TransformerSandbox::class);
 
         $this->app->singleton(SessionManager::class, function ($app) {

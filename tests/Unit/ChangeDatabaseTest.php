@@ -40,7 +40,7 @@ class ChangeDatabaseTest extends TestCase
         $ids = $changes->pluck('id')->toArray();
         // Should include both 10→11 and 11→12 changes
         $this->assertContains('carbon-3-required', $ids);    // 11→12
-        $this->assertContains('app-structure-slimmed', $ids); // 10→11
+        $this->assertContains('kernel-to-bootstrap', $ids); // 10→11
     }
 
     public function test_get_changes_returns_empty_for_unknown_path(): void
