@@ -32,7 +32,7 @@ class UpgradePilotServiceProvider extends ServiceProvider
 
         $this->app->singleton(ChangeDatabase::class, function ($app) {
             $db = new ChangeDatabase(
-                $app['config']->get('upgrade-pilot.rules_path', __DIR__ . '/../resources/breaking-changes')
+                $app['config']->get('upgrade-pilot.rules_path') ?? __DIR__ . '/../resources/breaking-changes'
             );
 
             // Wire plugin manager into ChangeDatabase
