@@ -1,0 +1,154 @@
+version:
+  from: "9.x"
+  to: "10.x"
+  php_min: "8.1"
+  php_extensions:
+    - ctype
+    - curl
+    - dom
+    - fileinfo
+    - filter
+    - hash
+    - mbstring
+    - openssl
+    - pcre
+    - pdo
+    - session
+    - tokenizer
+    - xml
+
+breaking_changes:
+  - id: php-81-required
+    severity: high
+    title: "PHP 8.1 minimum required"
+    description: "Laravel 10 requires PHP 8.1.0 or greater."
+    detection:
+      type: config_value
+      file: composer.json
+      key: require.php
+    manual_steps:
+      - "Upgrade PHP to 8.1+"
+      - "Review deprecated PHP 8.0 features in your code"
+    docs_url: "https://laravel.com/docs/10.x/upgrade#php-8.1.0-required"
+
+  - id: composer-2-required
+    severity: high
+    title: "Composer 2.2.0 minimum required"
+    description: "Laravel 10 requires Composer 2.2.0 or greater."
+    detection:
+      type: code_pattern
+      pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
+    manual_steps:
+      - "Run: composer self-update"
+
+  - id: deprecated-dates-property
+    severity: high
+    title: "Eloquent $dates property removed"
+    description: "The deprecated $dates property has been removed. Use $casts instead."
+    detection:
+      type: code_pattern
+      pattern: "protected $dates"
+      search_patterns:
+        - "/protected\\s+\\$dates\\s*=/i"
+    auto_fix:
+      type: code_replace
+      search: "protected $dates"
+      replace: "// TODO: Move to $casts — protected $dates"
+    manual_steps:
+      - "Convert $dates array to $casts with 'datetime' type"
+      - "Example: protected $casts = ['created_at' => 'datetime'];"
+    docs_url: "https://laravel.com/docs/10.x/upgrade#eloquent-model-dates-property"
+
+  - id: monolog-3
+    severity: medium
+    title: "Monolog 3.x required"
+    description: "Laravel 10 requires Monolog 3.x. Review custom log handlers."
+    detection:
+      type: code_pattern
+      pattern: "Monolog\\Handler"
+      search_patterns:
+        - "use Monolog\\"
+        - "/new\\s+\\w+Handler/i"
+    manual_steps:
+      - "Review Monolog 3.x upgrade guide"
+      - "Update custom log channel handlers if any"
+    docs_url: "https://laravel.com/docs/10.x/upgrade#monolog-3"
+
+  - id: register-policies-removed
+    severity: low
+    title: "registerPolicies() call can be removed"
+    description: "The registerPolicies method is now invoked automatically by the framework."
+    detection:
+      type: code_pattern
+      pattern: "registerPolicies()"
+      search_patterns:
+        - "$this->registerPolicies()"
+    auto_fix:
+      type: code_replace
+      search: "$this->registerPolicies();"
+      replace: "// registerPolicies() is now automatic in Laravel 10"
+    docs_url: "https://laravel.com/docs/10.x/upgrade#register-policies"
+
+  - id: minimum-stability
+    severity: low
+    title: "minimum-stability can be removed"
+    description: "The default minimum-stability is 'stable', so the setting can be removed."
+    detection:
+      type: code_pattern
+      pattern: '"minimum-stability"'
+      search_patterns:
+        - "minimum-stability"
+    auto_fix:
+      type: manual
+    manual_steps:
+      - "Remove minimum-stability from composer.json if set to 'stable'"
+
+  - id: ulid-method-default
+    severity: low
+    title: "ULID column default name changed to 'ulid'"
+    description: "Invoking ulid() without arguments now creates column named 'ulid' instead of 'uuid'."
+    detection:
+      type: code_pattern
+      pattern: "$table->ulid()"
+    manual_steps:
+      - "Specify column name explicitly if relying on old default"
+
+  - id: dispatch-now-removed
+    severity: medium
+    title: "dispatchNow() method removed"
+    description: "Use dispatchSync() instead of dispatchNow()."
+    detection:
+      type: code_pattern
+      pattern: "dispatchNow("
+      search_patterns:
+        - "::dispatchNow("
+        - "->dispatchNow("
+    auto_fix:
+      type: code_replace
+      search: "dispatchNow("
+      replace: "dispatchSync("
+    docs_url: "https://laravel.com/docs/10.x/upgrade#dispatch-now"
+
+  - id: lang-directory
+    severity: low
+    title: "lang directory no longer included by default"
+    description: "New Laravel 10 apps don't include lang directory. Publish if needed."
+    detection:
+      type: file_exists
+      path: lang
+      should_exist: true
+    manual_steps:
+      - "If using translations, ensure lang directory exists"
+      - "Run: php artisan lang:publish if needed"
+
+  - id: closure-validation
+    severity: low
+    title: "Closure validation rule changes"
+    description: "Closure validation rules now receive the validator as the 4th argument."
+    detection:
+      type: code_pattern
+      pattern: "function ($attribute, $value, $fail)"
+      search_patterns:
+        - "/function\\s*\\(\\$attribute,\\s*\\$value,\\s*\\$fail\\)/i"
+    manual_steps:
+      - "Optionally add 4th $validator parameter to closure validation rules"

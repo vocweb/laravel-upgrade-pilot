@@ -1,0 +1,162 @@
+version:
+  from: "8.x"
+  to: "9.x"
+  php_min: "8.0"
+  php_extensions:
+    - ctype
+    - curl
+    - dom
+    - fileinfo
+    - filter
+    - hash
+    - mbstring
+    - openssl
+    - pcre
+    - pdo
+    - session
+    - tokenizer
+    - xml
+
+breaking_changes:
+  - id: php-80-required
+    severity: high
+    title: "PHP 8.0 minimum required"
+    description: "Laravel 9 requires PHP 8.0.2 or greater."
+    detection:
+      type: config_value
+      file: composer.json
+      key: require.php
+    manual_steps:
+      - "Upgrade PHP to 8.0.2+"
+      - "Review deprecated PHP 7.4 features in your code"
+    docs_url: "https://laravel.com/docs/9.x/upgrade#updating-dependencies"
+
+  - id: symfony-mailer
+    severity: high
+    title: "SwiftMailer replaced by Symfony Mailer"
+    description: "Laravel 9 migrated from SwiftMailer to Symfony Mailer. Custom transport and message methods changed."
+    detection:
+      type: code_pattern
+      pattern: "Swift_"
+      search_patterns:
+        - "use Swift_"
+        - "Swift_Message"
+        - "Swift_Mailer"
+        - "Swift_Transport"
+    manual_steps:
+      - "Replace all Swift_Message references with Symfony\\Component\\Mime\\Email"
+      - "Update custom mail transports to implement Symfony\\Component\\Mailer\\Transport\\TransportInterface"
+      - "Review withSwiftMessage() callbacks — use withSymfonyMessage() instead"
+    docs_url: "https://laravel.com/docs/9.x/upgrade#symfony-mailer"
+
+  - id: flysystem-3
+    severity: high
+    title: "Flysystem 1.x to 3.x upgrade"
+    description: "Laravel 9 uses Flysystem 3.x. Several filesystem methods have changed or been removed."
+    detection:
+      type: code_pattern
+      search_patterns:
+        - "Storage::put("
+        - "Storage::writeStream("
+        - "->getDriver()->getAdapter()"
+    manual_steps:
+      - "put() exception behavior changed — now throws on failure instead of returning false"
+      - "Custom filesystem adapters must implement Flysystem 3 interface"
+      - "getDriver()->getAdapter() no longer available"
+    docs_url: "https://laravel.com/docs/9.x/upgrade#flysystem-3"
+
+  - id: custom-casts-set-signature
+    severity: medium
+    title: "Custom cast set() method receives key and attributes"
+    description: "Custom cast classes' set() method now receives $key and $attributes as 2nd/3rd params."
+    detection:
+      type: code_pattern
+      pattern: "implements CastsAttributes"
+      search_patterns:
+        - "implements CastsInboundAttributes"
+    manual_steps:
+      - "Update set() signature to include $key and $attributes parameters"
+      - "public function set($model, $key, $value, $attributes)"
+    docs_url: "https://laravel.com/docs/9.x/upgrade#custom-casts"
+
+  - id: enum-support
+    severity: low
+    title: "PHP 8.1 Enum support added"
+    description: "Laravel 9 supports PHP 8.1 enums for casting and routing."
+    detection:
+      type: code_pattern
+      pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
+    manual_steps:
+      - "Consider using PHP enums for enum-like values"
+      - "Eloquent $casts supports Backed Enums"
+
+  - id: forced-scoping-route-bindings
+    severity: medium
+    title: "Implicit route model binding scoping"
+    description: "Laravel 9 automatically scopes child route bindings when using implicit binding."
+    detection:
+      type: code_pattern
+      pattern: "Route::resource("
+      search_patterns:
+        - "Route::apiResource("
+        - "->scopeBindings()"
+    manual_steps:
+      - "Review nested resource routes for expected scoping behavior"
+      - "Use ->withoutScopedBindings() if you need to opt out"
+    docs_url: "https://laravel.com/docs/9.x/upgrade#routing"
+
+  - id: trusted-proxies-config
+    severity: medium
+    title: "TrustProxies middleware updated"
+    description: "Update trusted proxy config to use Symfony constants instead of fideloper/proxy."
+    detection:
+      type: code_pattern
+      pattern: "fideloper/proxy"
+      search_patterns:
+        - "Fideloper\\Proxy"
+        - "TrustProxies"
+    auto_fix:
+      type: composer_remove
+      package: fideloper/proxy
+    manual_steps:
+      - "Remove fideloper/proxy from composer.json"
+      - "Update TrustProxies middleware to extend Illuminate\\Http\\Middleware\\TrustProxies"
+      - "Use Request::HEADER_X_FORWARDED_FOR constants"
+    docs_url: "https://laravel.com/docs/9.x/upgrade#trusted-proxies"
+
+  - id: accessors-mutators-new-syntax
+    severity: deprecation
+    title: "New accessor/mutator syntax available"
+    description: "Laravel 9 introduces Attribute::make() syntax. Old get/set prefixed methods still work."
+    detection:
+      type: code_pattern
+      search_patterns:
+        - "/public\\s+function\\s+get\\w+Attribute\\s*\\(/i"
+        - "/public\\s+function\\s+set\\w+Attribute\\s*\\(/i"
+    manual_steps:
+      - "Consider migrating to Attribute::make() syntax"
+      - "Old syntax is deprecated but still functional"
+    docs_url: "https://laravel.com/docs/9.x/eloquent-mutators#accessors-and-mutators"
+
+  - id: belongs-to-many-pivot
+    severity: low
+    title: "BelongsToMany casting pivot attributes"
+    description: "BelongsToMany now casts pivot attributes using the intermediate model."
+    detection:
+      type: code_pattern
+      pattern: "->withPivot("
+    manual_steps:
+      - "Review pivot attribute casting if using custom pivot models"
+
+  - id: controller-dispatch-trait
+    severity: low
+    title: "DispatchesJobs trait renamed"
+    description: "The DispatchesJobs trait methods are now included in the base Controller class."
+    detection:
+      type: code_pattern
+      pattern: "use DispatchesJobs;"
+      search_patterns:
+        - "DispatchesJobs"
+    manual_steps:
+      - "Remove explicit use of DispatchesJobs trait from controllers"
+      - "dispatch() is available from base controller"

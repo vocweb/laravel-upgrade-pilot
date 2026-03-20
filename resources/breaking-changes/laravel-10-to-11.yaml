@@ -1,0 +1,155 @@
+version:
+  from: "10.x"
+  to: "11.x"
+  php_min: "8.2"
+  php_extensions:
+    - ctype
+    - curl
+    - dom
+    - fileinfo
+    - filter
+    - hash
+    - mbstring
+    - openssl
+    - pcre
+    - pdo
+    - session
+    - tokenizer
+    - xml
+
+breaking_changes:
+  - id: app-structure-slimmed
+    severity: high
+    title: "Application structure slimmed down"
+    description: "Laravel 11 removes Kernel classes and Exception Handler. Middleware and exception handling move to bootstrap/app.php."
+    detection:
+      type: file_exists
+      path: app/Http/Kernel.php
+      should_exist: false
+    manual_steps:
+      - "Move middleware registration from app/Http/Kernel.php to bootstrap/app.php"
+      - "Move exception handling from app/Exceptions/Handler.php to bootstrap/app.php"
+      - "Move console commands from app/Console/Kernel.php to routes/console.php"
+      - "Note: Old structure still works in Laravel 11 — migration is optional"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
+
+  - id: http-kernel-removed
+    severity: medium
+    title: "HTTP Kernel class deprecated"
+    description: "app/Http/Kernel.php is no longer used. Middleware registered in bootstrap/app.php."
+    detection:
+      type: code_pattern
+      pattern: "App\\Http\\Kernel"
+      search_patterns:
+        - "class Kernel extends HttpKernel"
+        - "app/Http/Kernel.php"
+    manual_steps:
+      - "Move $middleware, $middlewareGroups, $middlewareAliases to bootstrap/app.php"
+
+  - id: console-kernel-removed
+    severity: medium
+    title: "Console Kernel class deprecated"
+    description: "app/Console/Kernel.php no longer used. Schedule in routes/console.php."
+    detection:
+      type: code_pattern
+      pattern: "App\\Console\\Kernel"
+      search_patterns:
+        - "class Kernel extends ConsoleKernel"
+    manual_steps:
+      - "Move schedule() definitions to routes/console.php"
+      - "Move commands() registrations to routes/console.php"
+
+  - id: exception-handler-removed
+    severity: medium
+    title: "Exception Handler class deprecated"
+    description: "app/Exceptions/Handler.php removed. Configure exceptions in bootstrap/app.php."
+    detection:
+      type: code_pattern
+      pattern: "App\\Exceptions\\Handler"
+      search_patterns:
+        - "class Handler extends ExceptionHandler"
+    manual_steps:
+      - "Move exception rendering logic to bootstrap/app.php ->withExceptions()"
+      - "Move reportable/renderable callbacks"
+
+  - id: sanctum-passport-migrations
+    severity: high
+    title: "Sanctum/Passport/Telescope migrations must be published"
+    description: "These packages no longer auto-load migrations from their own directory."
+    detection:
+      type: code_pattern
+      pattern: "laravel/sanctum"
+      search_patterns:
+        - "laravel/passport"
+        - "laravel/telescope"
+        - "laravel/cashier"
+    manual_steps:
+      - "Run: php artisan vendor:publish --tag=sanctum-migrations"
+      - "Run: php artisan vendor:publish --tag=telescope-migrations"
+      - "Applies to Sanctum, Passport, Cashier Stripe, Spark Stripe, and Telescope"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#sanctum"
+
+  - id: spatie-once-conflict
+    severity: medium
+    title: "Laravel 11 includes built-in once() function"
+    description: "Remove spatie/once package to avoid conflicts."
+    detection:
+      type: composer
+      package: spatie/once
+      constraint: "<3.0"
+    auto_fix:
+      type: composer_remove
+      package: spatie/once
+    docs_url: "https://laravel.com/docs/11.x/upgrade#the-once-helper"
+
+  - id: double-float-columns
+    severity: medium
+    title: "double and float column types rewritten"
+    description: "double() and float() no longer accept $total and $places parameters."
+    detection:
+      type: code_pattern
+      pattern: "->double("
+      search_patterns:
+        - "->float("
+        - "/\\$table->double\\(['\"][\\w]+['\"],\\s*\\d+/i"
+        - "/\\$table->float\\(['\"][\\w]+['\"],\\s*\\d+/i"
+    manual_steps:
+      - "Remove $total and $places arguments from double() and float() calls"
+      - "Use $precision parameter for float() if needed"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#floating-point-types"
+
+  - id: config-files-simplified
+    severity: low
+    title: "Config files simplified"
+    description: "Laravel 11 uses fewer config files with cascading defaults."
+    detection:
+      type: file_exists
+      path: config/broadcasting.php
+      should_exist: true
+    manual_steps:
+      - "Review which config files are still needed"
+      - "Laravel 11 can work without most config files (uses framework defaults)"
+      - "Optional: remove config files that only contain default values"
+
+  - id: password-rehashing
+    severity: low
+    title: "Automatic password rehashing"
+    description: "Laravel 11 automatically rehashes passwords during authentication if work factor has changed."
+    detection:
+      type: code_pattern
+      pattern: "Hash::needsRehash"
+      search_patterns:
+        - "needsRehash"
+    manual_steps:
+      - "This is now handled automatically — review if custom rehash logic exists"
+
+  - id: per-second-rate-limiting
+    severity: low
+    title: "Per-second rate limiting support added"
+    description: "RateLimiter now supports perSecond(). Existing perMinute() unchanged."
+    detection:
+      type: code_pattern
+      pattern: "RateLimiter::for("
+    manual_steps:
+      - "No action needed — existing rate limiters continue to work"
+      - "Consider using perSecond() for stricter rate limiting"

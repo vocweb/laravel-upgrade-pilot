@@ -1,0 +1,64 @@
+version:
+  from: "12.x"
+  to: "13.x"
+  php_min: "8.3"
+  php_extensions:
+    - ctype
+    - curl
+    - dom
+    - fileinfo
+    - filter
+    - hash
+    - mbstring
+    - openssl
+    - pcre
+    - pdo
+    - session
+    - tokenizer
+    - xml
+
+breaking_changes:
+  - id: php-83-required
+    severity: high
+    title: "PHP 8.3 minimum required"
+    description: "Laravel 13 requires PHP 8.3.0 or greater."
+    detection:
+      type: config_value
+      file: composer.json
+      key: require.php
+    manual_steps:
+      - "Upgrade PHP to 8.3+"
+      - "Review deprecated PHP 8.2 features in your code"
+
+  - id: deprecated-route-helpers
+    severity: medium
+    title: "Deprecated route helper functions removed"
+    description: "Route helper functions deprecated in Laravel 12 are removed in 13."
+    detection:
+      type: code_pattern
+      pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
+    manual_steps:
+      - "Review and update any deprecated route helper usage"
+      - "Check Laravel 13 upgrade guide when released"
+
+  - id: minimum-symfony-7
+    severity: medium
+    title: "Symfony 7.x components required"
+    description: "Laravel 13 requires Symfony 7.x components minimum."
+    detection:
+      type: code_pattern
+      pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
+    manual_steps:
+      - "Ensure all Symfony component dependencies are compatible with 7.x"
+      - "Update custom middleware and service providers that extend Symfony classes"
+
+  - id: notice-laravel-13-unreleased
+    severity: low
+    title: "Laravel 13 has not been released yet"
+    description: "These rules are preliminary. Update this file when Laravel 13 is officially released."
+    detection:
+      type: code_pattern
+      pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
+    manual_steps:
+      - "Check https://laravel.com/docs/13.x/upgrade when available"
+      - "Run: composer require vocweb/laravel-upgrade-pilot --update to get updated rules"

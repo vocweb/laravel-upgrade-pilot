@@ -1,0 +1,45 @@
+{
+    "name": "vocweb/laravel-upgrade-pilot",
+    "description": "Pre-upgrade analysis, risk assessment, and automated upgrade assistance for Laravel applications",
+    "keywords": ["laravel", "upgrade", "migration", "compatibility", "analysis", "risk-assessment"],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Tien",
+            "email": "chutien@gmail.com"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "illuminate/support": "^11.0|^12.0|^13.0",
+        "illuminate/console": "^11.0|^12.0|^13.0",
+        "illuminate/filesystem": "^11.0|^12.0|^13.0",
+        "guzzlehttp/guzzle": "^7.0",
+        "nikic/php-parser": "^5.0",
+        "symfony/yaml": "^7.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0|^10.0",
+        "phpunit/phpunit": "^11.0",
+        "mockery/mockery": "^1.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "vocweb\\UpgradePilot\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "vocweb\\UpgradePilot\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "vocweb\\UpgradePilot\\UpgradePilotServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

@@ -1,0 +1,129 @@
+version:
+  from: "11.x"
+  to: "12.x"
+  php_min: "8.2"
+  php_extensions:
+    - ctype
+    - curl
+    - dom
+    - fileinfo
+    - filter
+    - hash
+    - mbstring
+    - openssl
+    - pcre
+    - pdo
+    - session
+    - tokenizer
+    - xml
+
+breaking_changes:
+  - id: carbon-3-required
+    severity: high
+    title: "Carbon 2.x support removed"
+    description: "All Laravel 12 applications now require Carbon 3.x. Review date formatting and macro usage."
+    detection:
+      type: composer
+      package: nesbot/carbon
+      constraint: "<3.0"
+    auto_fix:
+      type: composer_update
+      package: nesbot/carbon
+      constraint: "^3.0"
+    docs_url: "https://laravel.com/docs/12.x/upgrade#carbon"
+
+  - id: has-uuids-v7
+    severity: medium
+    title: "HasUuids trait now uses UUIDv7 by default"
+    description: "Previously used ordered UUIDv4. Use HasVersion4Uuids trait to keep old behavior."
+    detection:
+      type: code_pattern
+      pattern: "use HasUuids;"
+      exclude: "HasVersion4Uuids"
+    auto_fix:
+      type: code_replace
+      search: "use Illuminate\\Database\\Eloquent\\Concerns\\HasUuids;"
+      replace: "use Illuminate\\Database\\Eloquent\\Concerns\\HasVersion4Uuids as HasUuids;"
+    manual_steps:
+      - "If you want UUIDv7 (recommended), no change needed"
+      - "If you need UUIDv4 compatibility, use HasVersion4Uuids"
+    docs_url: "https://laravel.com/docs/12.x/upgrade#the-hasuuids-trait"
+
+  - id: has-version7-uuids-removed
+    severity: medium
+    title: "HasVersion7Uuids trait removed"
+    description: "HasUuids now provides UUIDv7 behavior. Replace HasVersion7Uuids with HasUuids."
+    detection:
+      type: code_pattern
+      pattern: "HasVersion7Uuids"
+    auto_fix:
+      type: code_replace
+      search: "HasVersion7Uuids"
+      replace: "HasUuids"
+    docs_url: "https://laravel.com/docs/12.x/upgrade#the-hasuuids-trait"
+
+  - id: merge-if-missing-dot-notation
+    severity: medium
+    title: "mergeIfMissing() now supports dot notation"
+    description: "Previously created top-level keys with dots. Now merges into nested arrays."
+    detection:
+      type: code_pattern
+      pattern: "mergeIfMissing("
+      search_patterns:
+        - "->mergeIfMissing("
+    manual_steps:
+      - "Review all usages of mergeIfMissing() with dotted key names"
+      - "If relying on literal dot-key behavior, adjust code"
+    docs_url: "https://laravel.com/docs/12.x/upgrade#the-mergeifmissing-method"
+
+  - id: schema-get-table-listing
+    severity: low
+    title: "Schema::getTableListing() now returns schema-qualified names"
+    description: "On MySQL/MariaDB/SQLite, table names now include schema prefix like PostgreSQL."
+    detection:
+      type: code_pattern
+      pattern: "Schema::getTableListing("
+      search_patterns:
+        - "getTableListing("
+    manual_steps:
+      - "Check if code parses table names returned by getTableListing"
+      - "May need to strip schema prefix or use schemaQualified: false"
+    docs_url: "https://laravel.com/docs/12.x/upgrade#schema-get-table-listing"
+
+  - id: blueprint-constructor
+    severity: low
+    title: "Blueprint constructor requires Connection instance"
+    description: "Low-level change affecting packages that manually create Blueprint instances."
+    detection:
+      type: code_pattern
+      pattern: "new Blueprint("
+      search_patterns:
+        - "/new\\s+Blueprint\\s*\\(/i"
+    manual_steps:
+      - "Pass Connection instance as first argument to Blueprint constructor"
+      - "Only affects manual Blueprint instantiation, not migration files"
+    docs_url: "https://laravel.com/docs/12.x/upgrade#blueprint"
+
+  - id: ulid-column-name
+    severity: low
+    title: "ULID column default name changed"
+    description: "Invoking ulid() without arguments now creates column named 'ulid' instead of 'uuid'."
+    detection:
+      type: code_pattern
+      pattern: "->ulid()"
+      search_patterns:
+        - "$table->ulid()"
+    manual_steps:
+      - "If relying on default column name, explicitly pass 'uuid' as argument"
+    docs_url: "https://laravel.com/docs/12.x/upgrade#ulid-column"
+
+  - id: starter-kits-react-vue
+    severity: low
+    title: "Official starter kits updated for React/Vue/Livewire"
+    description: "Breeze and Jetstream replaced by new starter kits. Existing apps unaffected."
+    detection:
+      type: code_pattern
+      pattern: "laravel/breeze"
+      search_patterns:
+        - "laravel/jetstream"
+    docs_url: "https://laravel.com/docs/12.x/starter-kits"
