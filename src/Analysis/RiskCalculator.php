@@ -17,7 +17,7 @@ class RiskCalculator
     public function __construct(?array $thresholds = null)
     {
         $this->thresholds = $thresholds ?? (function_exists('config') && app()->bound('config')
-            ? config('upgrade-pilot.risk_thresholds', self::DEFAULT_THRESHOLDS)
+            ? config('upgrade-pilot.risk_thresholds') ?? self::DEFAULT_THRESHOLDS
             : self::DEFAULT_THRESHOLDS);
     }
 
