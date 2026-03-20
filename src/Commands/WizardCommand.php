@@ -185,7 +185,7 @@ class WizardCommand extends Command
                 default: 'html',
             );
 
-            $outputDir = config('upgrade-pilot.report.output_path', storage_path('upgrade-pilot'));
+            $outputDir = config('upgrade-pilot.report.output_path') ?? storage_path('upgrade-pilot');
             File::ensureDirectoryExists($outputDir);
 
             $filename = match ($format) {

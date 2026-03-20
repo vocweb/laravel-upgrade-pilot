@@ -32,7 +32,7 @@ class UpgradePilotServiceProvider extends ServiceProvider
 
         $this->app->singleton(ChangeDatabase::class, function ($app) {
             $db = new ChangeDatabase(
-                $app['config']->get('upgrade-pilot.rules_path', __DIR__ . '/../resources/breaking-changes')
+                $app['config']->get('upgrade-pilot.rules_path') ?? __DIR__ . '/../resources/breaking-changes'
             );
 
             // Wire plugin manager into ChangeDatabase
@@ -61,7 +61,7 @@ class UpgradePilotServiceProvider extends ServiceProvider
                 $app->make(ChangeDatabase::class),
                 $app->make(RiskCalculator::class),
                 $app->make(PackagistClient::class),
-                $app['config']->get('upgrade-pilot')
+                $app['config']->get('upgrade-pilot') ?? []
             );
         });
     }
@@ -105,7 +105,7 @@ class UpgradePilotServiceProvider extends ServiceProvider
      */
     protected function registerCustomRuleProviders(): void
     {
-        $providers = $this->app['config']->get('upgrade-pilot.custom_rule_providers', []);
+        $providers = $this->app['config']->get('upgrade-pilot.custom_rule_providers') ?? [];
 
         if (empty($providers)) {
             return;
