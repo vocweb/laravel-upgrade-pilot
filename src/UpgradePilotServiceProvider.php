@@ -8,6 +8,7 @@ use vocweb\UpgradePilot\Analysis\RiskCalculator;
 use vocweb\UpgradePilot\Analysis\VersionDetector;
 use vocweb\UpgradePilot\BreakingChanges\ChangeDatabase;
 use vocweb\UpgradePilot\Commands\AnalyzeCommand;
+use vocweb\UpgradePilot\Commands\AssistCommand;
 use vocweb\UpgradePilot\Commands\CheckPackagesCommand;
 use vocweb\UpgradePilot\Commands\CiCommand;
 use vocweb\UpgradePilot\Commands\FixCommand;
@@ -113,6 +114,7 @@ class UpgradePilotServiceProvider extends ServiceProvider
 
             $commands = [
                 AnalyzeCommand::class,
+                AssistCommand::class,
                 CheckPackagesCommand::class,
                 CiCommand::class,
                 FixCommand::class,
