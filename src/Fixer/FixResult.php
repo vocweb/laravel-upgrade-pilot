@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace vocweb\UpgradePilot\Fixer;
 
-final readonly class FixResult
+final class FixResult
 {
     public function __construct(
-        public string $changeId,
-        public string $fixerType,
-        public bool $applied,
-        public string $description,
-        public array $filesModified = [],
-        public ?string $diff = null,
-        public ?string $error = null,
+        public readonly string $changeId,
+        public readonly string $fixerType,
+        public readonly bool $applied,
+        public readonly string $description,
+        public readonly array $filesModified = [],
+        public readonly ?string $diff = null,
+        public readonly ?string $error = null,
     ) {}
 
     public function toArray(): array
