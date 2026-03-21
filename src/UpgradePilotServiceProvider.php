@@ -8,10 +8,10 @@ use vocweb\UpgradePilot\Analysis\RiskCalculator;
 use vocweb\UpgradePilot\Analysis\VersionDetector;
 use vocweb\UpgradePilot\BreakingChanges\ChangeDatabase;
 use vocweb\UpgradePilot\Commands\AnalyzeCommand;
-use vocweb\UpgradePilot\Commands\AssistCommand;
 use vocweb\UpgradePilot\Commands\CheckPackagesCommand;
 use vocweb\UpgradePilot\Commands\CiCommand;
 use vocweb\UpgradePilot\Commands\FixCommand;
+use vocweb\UpgradePilot\Commands\PromptCommand;
 use vocweb\UpgradePilot\Commands\ReportCommand;
 use vocweb\UpgradePilot\Commands\WizardCommand;
 use vocweb\UpgradePilot\ConfigDiff\ConfigComparator;
@@ -20,11 +20,6 @@ use vocweb\UpgradePilot\ConfigDiff\SkeletonFetcher;
 use vocweb\UpgradePilot\Contracts\RuleProviderInterface;
 use vocweb\UpgradePilot\Fixer\FixerEngine;
 use vocweb\UpgradePilot\PackageScanner\PackagistClient;
-use vocweb\UpgradePilot\Assistant\PlanBuilder;
-use vocweb\UpgradePilot\Assistant\SessionManager;
-use vocweb\UpgradePilot\Assistant\TransformerRegistry;
-use vocweb\UpgradePilot\Assistant\TransformerSandbox;
-use vocweb\UpgradePilot\Assistant\UpgradeAssistant;
 use vocweb\UpgradePilot\Support\PluginManager;
 
 class UpgradePilotServiceProvider extends ServiceProvider
@@ -70,50 +65,12 @@ class UpgradePilotServiceProvider extends ServiceProvider
                 $app['config']->get('upgrade-pilot') ?? []
             );
         });
-
-        $this->app->singleton(TransformerRegistry::class, function ($app) {
-            $registry = new TransformerRegistry();
-
-            // Register built-in transformers
-            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\KernelToBootstrapTransformer());
-            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\ConsoleKernelToBootstrapTransformer());
-            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\ExceptionHandlerTransformer());
-            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\ServiceProviderConsolidationTransformer());
-            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\MiddlewareTrustProxiesTransformer());
-            $registry->register(new \vocweb\UpgradePilot\Assistant\Transformers\SlimSkeletonTransformer());
-
-            return $registry;
-        });
-        $this->app->singleton(TransformerSandbox::class);
-
-        $this->app->singleton(SessionManager::class, function ($app) {
-            return new SessionManager(
-                $app['config']->get('upgrade-pilot.assistant.session_dir') ?? '.upgrade-pilot'
-            );
-        });
-
-        $this->app->singleton(PlanBuilder::class, function ($app) {
-            return new PlanBuilder(
-                $app->make(TransformerRegistry::class),
-            );
-        });
-
-        $this->app->singleton(UpgradeAssistant::class, function ($app) {
-            return new UpgradeAssistant(
-                $app->make(SessionManager::class),
-                $app->make(PlanBuilder::class),
-                $app->make(TransformerSandbox::class),
-            );
-        });
     }
 
     public function boot(): void
     {
         // Register custom rule providers from config
         $this->registerCustomRuleProviders();
-
-        // Register custom transformer providers from config
-        $this->registerCustomTransformerProviders();
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -126,10 +83,10 @@ class UpgradePilotServiceProvider extends ServiceProvider
 
             $commands = [
                 AnalyzeCommand::class,
-                AssistCommand::class,
                 CheckPackagesCommand::class,
                 CiCommand::class,
                 FixCommand::class,
+                PromptCommand::class,
                 ReportCommand::class,
             ];
 
@@ -164,29 +121,6 @@ class UpgradePilotServiceProvider extends ServiceProvider
                 $provider = $this->app->make($providerClass);
                 if ($provider instanceof RuleProviderInterface) {
                     $manager->register($provider);
-                }
-            }
-        }
-    }
-
-    /**
-     * Register custom transformer providers from config.
-     */
-    protected function registerCustomTransformerProviders(): void
-    {
-        $providers = $this->app['config']->get('upgrade-pilot.custom_transformer_providers') ?? [];
-
-        if (empty($providers)) {
-            return;
-        }
-
-        $registry = $this->app->make(TransformerRegistry::class);
-
-        foreach ($providers as $providerClass) {
-            if (is_string($providerClass) && class_exists($providerClass)) {
-                $provider = $this->app->make($providerClass);
-                if ($provider instanceof \vocweb\UpgradePilot\Assistant\Contracts\TransformerProviderInterface) {
-                    $registry->registerProvider($provider);
                 }
             }
         }
