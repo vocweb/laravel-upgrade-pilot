@@ -243,6 +243,8 @@ class AnalyzeCommand extends Command
 
     protected function renderSummary(AnalysisResult $result): void
     {
+        $this->line("Current Laravel version: <fg=cyan>{$result->currentVersion}</> => Target Laravel version: <fg=green>{$result->targetMajor}.x</>");
+        $this->newLine();
         $this->outputInfo('Summary');
 
         $rows = [
