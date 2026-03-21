@@ -18,66 +18,6 @@ version:
     - xml
 
 breaking_changes:
-  - id: kernel-to-bootstrap
-    severity: high
-    title: "HTTP Kernel removed — migrate to bootstrap/app.php"
-    description: "Laravel 11 removes app/Http/Kernel.php. Middleware registration moves to bootstrap/app.php."
-    detection:
-      type: file_exists
-      path: "app/Http/Kernel.php"
-    transformer: kernel-to-bootstrap
-    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
-
-  - id: console-kernel-to-bootstrap
-    severity: high
-    title: "Console Kernel removed — migrate to bootstrap/app.php"
-    description: "Laravel 11 removes app/Console/Kernel.php. Schedule and commands move to bootstrap/app.php and routes/console.php."
-    detection:
-      type: file_exists
-      path: "app/Console/Kernel.php"
-    transformer: console-kernel-to-bootstrap
-    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
-
-  - id: exception-handler-to-bootstrap
-    severity: high
-    title: "Exception Handler removed — migrate to bootstrap/app.php"
-    description: "Laravel 11 removes app/Exceptions/Handler.php. Exception handling moves to bootstrap/app.php."
-    detection:
-      type: file_exists
-      path: "app/Exceptions/Handler.php"
-    transformer: exception-handler-to-bootstrap
-    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
-
-  - id: service-provider-consolidation
-    severity: medium
-    title: "Service providers consolidated"
-    description: "Laravel 11 auto-discovers most service providers. Custom providers should be listed in bootstrap/providers.php."
-    detection:
-      type: file_exists
-      path: "app/Providers/RouteServiceProvider.php"
-    transformer: service-provider-consolidation
-    docs_url: "https://laravel.com/docs/11.x/upgrade#service-providers"
-
-  - id: middleware-trust-proxies
-    severity: medium
-    title: "TrustProxies middleware built-in"
-    description: "TrustProxies middleware is now built into the framework. Custom configuration moves to bootstrap/app.php."
-    detection:
-      type: file_exists
-      path: "app/Http/Middleware/TrustProxies.php"
-    transformer: middleware-trust-proxies
-    docs_url: "https://laravel.com/docs/11.x/upgrade#middleware"
-
-  - id: slim-skeleton-cleanup
-    severity: low
-    title: "Remove redundant skeleton files"
-    description: "Laravel 11 includes many middleware files built-in. Stock files can be safely removed."
-    detection:
-      type: file_exists
-      path: "app/Http/Middleware/Authenticate.php"
-    transformer: slim-skeleton-cleanup
-    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
-
   - id: laravel-framework-11
     severity: high
     title: "Update laravel/framework to ^11.0"
@@ -92,12 +32,92 @@ breaking_changes:
       constraint: "^11.0"
     docs_url: "https://laravel.com/docs/11.x/upgrade"
 
+  - id: kernel-to-bootstrap
+    severity: high
+    title: "HTTP Kernel removed — migrate to bootstrap/app.php"
+    description: "Laravel 11 removes app/Http/Kernel.php. Middleware registration moves to bootstrap/app.php using Application::configure()->withMiddleware()."
+    detection:
+      type: file_exists
+      path: "app/Http/Kernel.php"
+    manual_steps:
+      - "Create bootstrap/app.php with Application::configure() pattern"
+      - "Move middleware groups from Kernel.php to ->withMiddleware() callback"
+      - "Move middleware aliases to ->withMiddleware() callback"
+      - "Delete app/Http/Kernel.php"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
+
+  - id: console-kernel-to-bootstrap
+    severity: high
+    title: "Console Kernel removed — migrate to bootstrap/app.php"
+    description: "Laravel 11 removes app/Console/Kernel.php. Schedule and commands move to bootstrap/app.php and routes/console.php."
+    detection:
+      type: file_exists
+      path: "app/Console/Kernel.php"
+    manual_steps:
+      - "Move schedule definitions to bootstrap/app.php ->withSchedule() callback"
+      - "Move command registration to routes/console.php"
+      - "Delete app/Console/Kernel.php"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
+
+  - id: exception-handler-to-bootstrap
+    severity: high
+    title: "Exception Handler removed — migrate to bootstrap/app.php"
+    description: "Laravel 11 removes app/Exceptions/Handler.php. Exception handling moves to bootstrap/app.php."
+    detection:
+      type: file_exists
+      path: "app/Exceptions/Handler.php"
+    manual_steps:
+      - "Move exception handling logic to bootstrap/app.php ->withExceptions() callback"
+      - "Convert $this->reportable() to $exceptions->reportable()"
+      - "Move $dontFlash array to $exceptions->dontFlash()"
+      - "Delete app/Exceptions/Handler.php"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
+
+  - id: service-provider-consolidation
+    severity: medium
+    title: "Service providers consolidated"
+    description: "Laravel 11 auto-discovers most service providers. Custom providers should be listed in bootstrap/providers.php."
+    detection:
+      type: file_exists
+      path: "app/Providers/RouteServiceProvider.php"
+    manual_steps:
+      - "Create bootstrap/providers.php with custom provider list"
+      - "Remove AuthServiceProvider, BroadcastServiceProvider, EventServiceProvider, RouteServiceProvider"
+      - "Keep AppServiceProvider and any custom providers"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#service-providers"
+
+  - id: middleware-trust-proxies
+    severity: medium
+    title: "TrustProxies middleware built-in"
+    description: "TrustProxies middleware is now built into the framework. Custom configuration moves to bootstrap/app.php."
+    detection:
+      type: file_exists
+      path: "app/Http/Middleware/TrustProxies.php"
+    manual_steps:
+      - "Move proxy configuration to bootstrap/app.php ->withMiddleware(fn ($m) => $m->trustProxies(...))"
+      - "Delete app/Http/Middleware/TrustProxies.php"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#middleware"
+
+  - id: slim-skeleton-cleanup
+    severity: low
+    title: "Remove redundant skeleton files"
+    description: "Laravel 11 includes many middleware files built-in. Stock files can be safely removed."
+    detection:
+      type: file_exists
+      path: "app/Http/Middleware/Authenticate.php"
+    manual_steps:
+      - "Remove stock middleware files: Authenticate, EncryptCookies, PreventRequestsDuringMaintenance, TrimStrings, ValidateSignature, VerifyCsrfToken"
+      - "Keep any middleware with custom logic"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
+
   - id: php-82-minimum
     severity: high
     title: "PHP 8.2 minimum required"
     description: "Laravel 11 requires PHP 8.2 or higher."
     detection:
       type: advisory
+    manual_steps:
+      - "Upgrade PHP to 8.2+"
     docs_url: "https://laravel.com/docs/11.x/upgrade#php-82"
 
   - id: sqlite-minimum-version
