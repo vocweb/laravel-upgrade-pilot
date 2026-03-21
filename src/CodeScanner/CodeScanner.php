@@ -63,9 +63,11 @@ class CodeScanner
             ]));
         }
 
-        // Only return changes that have matches or are advisory
+        // Keep changes that have matches, are advisory, or have manual steps
         return $matches->filter(function ($m) {
-            return $m['match_count'] > 0 || $m['detection_type'] === 'advisory';
+            return $m['match_count'] > 0
+                || $m['detection_type'] === 'advisory'
+                || ! empty($m['manual_steps']);
         })->values();
     }
 
