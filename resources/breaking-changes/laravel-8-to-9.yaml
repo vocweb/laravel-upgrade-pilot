@@ -18,6 +18,20 @@ version:
     - xml
 
 breaking_changes:
+  - id: laravel-framework-9
+    severity: high
+    title: "Update laravel/framework to ^9.0"
+    description: "Laravel 9 requires laravel/framework ^9.0."
+    detection:
+      type: composer
+      package: laravel/framework
+      constraint: "<9.0"
+    auto_fix:
+      type: composer_update
+      package: laravel/framework
+      constraint: "^9.0"
+    docs_url: "https://laravel.com/docs/9.x/upgrade#updating-dependencies"
+
   - id: php-80-required
     severity: high
     title: "PHP 8.0 minimum required"

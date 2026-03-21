@@ -41,35 +41,47 @@ class SimpleFixStepTest extends TestCase
 
     public function test_execute_delegates_to_fixer_engine(): void
     {
-        $tmpDir = sys_get_temp_dir() . '/simple_fix_test_' . uniqid();
-        mkdir($tmpDir, 0755, true);
-
-        $composerJson = [
-            'require' => [
-                'laravel/sanctum' => '^3.0',
+        // Use a code_replace type instead of composer_update for unit testing
+        // since composer_update now runs actual `composer require` commands
+        $change = [
+            'id' => 'dispatch-now',
+            'title' => 'Replace dispatchNow',
+            'description' => 'Use dispatchSync instead.',
+            'severity' => 'medium',
+            'auto_fix' => [
+                'type' => 'code_replace',
+                'search' => 'dispatchNow(',
+                'replace' => 'dispatchSync(',
             ],
+            'matched_files' => [
+                [
+                    'file' => 'app/Jobs/Test.php',
+                    'matches' => [['line' => 5, 'pattern' => 'dispatchNow(', 'match' => 'dispatchNow(']],
+                ],
+            ],
+            'match_count' => 1,
         ];
-        file_put_contents(
-            $tmpDir . '/composer.json',
-            json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
-        );
 
-        $change = $this->sampleChangeData();
+        $tmpDir = sys_get_temp_dir() . '/simple_fix_test_' . uniqid();
+        mkdir($tmpDir . '/app/Jobs', 0755, true);
+        file_put_contents($tmpDir . '/app/Jobs/Test.php', '<?php ProcessOrder::dispatchNow($order);');
+
         $step = SimpleFixStep::fromBreakingChange($change);
-
         $result = $step->execute($tmpDir);
 
         $this->assertTrue($result->success);
-        $this->assertSame('composer-update-sanctum', $result->stepId);
+        $this->assertSame('dispatch-now', $result->stepId);
         $this->assertSame(StepCategory::SimpleFix, $result->category);
-        $this->assertContains('composer.json', $result->filesModified);
 
         // Verify the file was actually updated
-        $updated = json_decode(file_get_contents($tmpDir . '/composer.json'), true);
-        $this->assertSame('^4.0', $updated['require']['laravel/sanctum']);
+        $content = file_get_contents($tmpDir . '/app/Jobs/Test.php');
+        $this->assertStringContainsString('dispatchSync(', $content);
+        $this->assertStringNotContainsString('dispatchNow(', $content);
 
         // Cleanup
-        unlink($tmpDir . '/composer.json');
+        unlink($tmpDir . '/app/Jobs/Test.php');
+        rmdir($tmpDir . '/app/Jobs');
+        rmdir($tmpDir . '/app');
         rmdir($tmpDir);
     }
 
