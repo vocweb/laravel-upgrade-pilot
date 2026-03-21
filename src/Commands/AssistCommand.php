@@ -100,6 +100,12 @@ class AssistCommand extends Command
         $this->renderProgress($session);
         $this->newLine();
 
+        if ($session->plan->totalSteps === 0) {
+            $this->outputInfo('No upgrade steps found. Your project may already be compatible with the target version.');
+
+            return self::SUCCESS;
+        }
+
         if ($this->option('plan-only')) {
             $this->renderPlanTable($session);
 
