@@ -18,10 +18,12 @@ version:
     - xml
 
 breaking_changes:
+  # ── HIGH IMPACT ──────────────────────────────────────────
+
   - id: laravel-framework-13
     severity: high
     title: "Update laravel/framework to ^13.0"
-    description: "Laravel 13 requires laravel/framework ^13.0."
+    description: "Laravel 13 requires laravel/framework ^13.0, laravel/tinker ^3.0, phpunit/phpunit ^12.0."
     detection:
       type: composer
       package: laravel/framework
@@ -30,48 +32,230 @@ breaking_changes:
       type: composer_update
       package: laravel/framework
       constraint: "^13.0"
+    manual_steps:
+      - "Run: composer require laravel/framework:^13.0 laravel/tinker:^3.0"
+      - "Run: composer require --dev phpunit/phpunit:^12.0"
+      - "If using Pest: composer require --dev pestphp/pest:^4.0"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#updating-dependencies"
+
+  - id: csrf-prevent-request-forgery
+    severity: high
+    title: "VerifyCsrfToken renamed to PreventRequestForgery"
+    description: "The CSRF middleware has been renamed and now includes Sec-Fetch-Site header verification for request-origin validation."
+    detection:
+      type: code_pattern
+      pattern: "VerifyCsrfToken"
+      search_patterns:
+        - "ValidateCsrfToken"
+        - "validateCsrfTokens"
+    auto_fix:
+      type: code_replace
+      search: "VerifyCsrfToken"
+      replace: "PreventRequestForgery"
+    manual_steps:
+      - "Replace VerifyCsrfToken references with PreventRequestForgery"
+      - "Replace ValidateCsrfToken references with PreventRequestForgery"
+      - "Update ->validateCsrfTokens() to ->preventRequestForgery() in bootstrap/app.php"
+      - "Test forms submission from external origins (Sec-Fetch-Site validation)"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#request-forgery-protection"
+
+  # ── MEDIUM IMPACT ────────────────────────────────────────
+
+  - id: cache-serializable-classes
+    severity: medium
+    title: "Cache serializable_classes configuration"
+    description: "Cache config now includes serializable_classes defaulting to false. Objects can no longer be cached unless explicitly allowed."
+    detection:
+      type: code_pattern
+      pattern: "Cache::put("
+      search_patterns:
+        - "Cache::remember("
+        - "Cache::forever("
+        - "cache()->put("
+        - "cache()->remember("
+    manual_steps:
+      - "Audit all cache operations that store PHP objects"
+      - "Add serializable_classes array to config/cache.php store configuration"
+      - "List all object classes that need to be cached"
+      - "Consider converting cached objects to arrays instead"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#cache-serializable_classes-configuration"
+
+  # ── LOW IMPACT ───────────────────────────────────────────
+
+  - id: cache-prefix-session-cookie
+    severity: low
+    title: "Cache prefixes and session cookie names changed"
+    description: "Cache/Redis key prefixes now use hyphens instead of underscores. Session cookie name uses Str::snake() instead of Str::slug()."
+    detection:
+      type: code_pattern
+      pattern: "CACHE_PREFIX"
+      search_patterns:
+        - "REDIS_PREFIX"
+        - "SESSION_COOKIE"
+    manual_steps:
+      - "Set explicit CACHE_PREFIX, REDIS_PREFIX, SESSION_COOKIE in .env to maintain compatibility"
+      - "Or clear cache after upgrade if acceptable to lose cached data"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#cache-prefixes-and-session-cookie-names"
+
+  - id: collection-model-serialization
+    severity: low
+    title: "Collection model serialization restores eager-loaded relations"
+    description: "Serialized Eloquent model collections now restore eager-loaded relations when deserialized. Affects queued jobs and session storage."
+    detection:
+      type: code_pattern
+      pattern: "relationLoaded("
+      search_patterns:
+        - "serialize"
+        - "/!isset\\(\\$\\w+->\\w+\\)/i"
+    manual_steps:
+      - "Test queued jobs that serialize models with eager-loaded relations"
+      - "Replace isset() relation checks with relationLoaded() method"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#collection-model-serialization-restores-eager-loaded-relations"
+
+  - id: container-call-nullable
+    severity: low
+    title: "Container::call and nullable class defaults"
+    description: "Container::call() now injects null for nullable typed parameters with no binding, instead of attempting auto-wiring."
+    detection:
+      type: code_pattern
+      pattern: "Container::call("
+      search_patterns:
+        - "->call("
+        - "app()->call("
+    manual_steps:
+      - "Search for Container::call() with nullable parameters"
+      - "Explicitly bind classes if auto-wiring was expected for nullable types"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#containercall-and-nullable-class-defaults"
+
+  - id: domain-route-precedence
+    severity: low
+    title: "Domain route registration precedence"
+    description: "Routes with explicit domains now have higher priority than non-domain routes regardless of registration order."
+    detection:
+      type: code_pattern
+      pattern: "Route::domain("
+    manual_steps:
+      - "Test subdomain routing in staging"
+      - "Verify catch-all domain routes work as expected"
+      - "Reorder routes if relying on registration order with domain routes"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#domain-route-registration-precedence"
+
+  - id: job-attempted-event
+    severity: low
+    title: "JobAttempted event exception payload changed"
+    description: "JobAttempted event property changed from $exceptionOccurred (bool) to $exception (Throwable|null)."
+    detection:
+      type: code_pattern
+      pattern: "exceptionOccurred"
+      search_patterns:
+        - "JobAttempted"
+    auto_fix:
+      type: code_replace
+      search: "$event->exceptionOccurred"
+      replace: "$event->exception !== null"
+    manual_steps:
+      - "Find all JobAttempted event listeners"
+      - "Replace $event->exceptionOccurred with $event->exception !== null"
+      - "Access exception details via $event->exception->getMessage()"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#jobattempted-event-exception-payload"
+
+  - id: manager-extend-callback
+    severity: low
+    title: "Manager extend callback binding changed"
+    description: "Custom driver closures via extend() are now bound to the manager instance. $this inside callback refers to the manager, not the service provider."
+    detection:
+      type: code_pattern
+      pattern: "::extend("
+      search_patterns:
+        - "->extend("
+    manual_steps:
+      - "Audit all Manager::extend() calls in service providers"
+      - "If $this is used inside callback, capture dependencies via use() clause"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#manager-extend-callback-binding"
+
+  - id: mysql-delete-join
+    severity: low
+    title: "MySQL DELETE queries with JOIN, ORDER BY, and LIMIT"
+    description: "Laravel now generates full DELETE...JOIN SQL with ORDER BY and LIMIT. May cause QueryException on some MySQL/MariaDB versions."
+    detection:
+      type: code_pattern
+      pattern: "->delete()"
+      search_patterns:
+        - "/->join\\(.*->delete\\(\\)/s"
+    manual_steps:
+      - "Find delete() queries combined with join()"
+      - "Test in staging environment"
+      - "Convert to subquery pattern if QueryException occurs"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#mysql-delete-queries-with-join-order-by-and-limit"
+
+  - id: pagination-bootstrap-views
+    severity: low
+    title: "Pagination Bootstrap view names changed"
+    description: "Bootstrap 3 pagination view names changed from 'pagination::default' to 'pagination::bootstrap-3'."
+    detection:
+      type: code_pattern
+      pattern: "pagination::default"
+      search_patterns:
+        - "pagination::simple-default"
+    auto_fix:
+      type: code_replace
+      search: "pagination::default"
+      replace: "pagination::bootstrap-3"
+    manual_steps:
+      - "Also replace 'pagination::simple-default' with 'pagination::simple-bootstrap-3'"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#pagination-bootstrap-view-names"
+
+  - id: queue-busy-event-rename
+    severity: low
+    title: "QueueBusy event property renamed"
+    description: "QueueBusy event property $connection renamed to $connectionName."
+    detection:
+      type: code_pattern
+      pattern: "QueueBusy"
+      search_patterns:
+        - "$event->connection"
+    manual_steps:
+      - "Find all QueueBusy event listeners"
+      - "Rename $event->connection to $event->connectionName"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#queuebusy-event-property-rename"
+
+  - id: str-factories-reset
+    severity: low
+    title: "Str factories reset between tests"
+    description: "Custom Str::createUuidsUsing(), createUlidsUsing() are now reset between tests."
+    detection:
+      type: code_pattern
+      pattern: "createUuidsUsing("
+      search_patterns:
+        - "createUlidsUsing("
+        - "createRandomStringsUsing("
+    manual_steps:
+      - "Move custom Str factory setup to setUp() method in each test class"
+      - "Run full test suite to verify"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#str-factories-reset-between-tests"
+
+  - id: polymorphic-pivot-table
+    severity: low
+    title: "Polymorphic pivot table name generation changed"
+    description: "Polymorphic pivot table names now use pluralized forms when inferred for custom pivot classes."
+    detection:
+      type: code_pattern
+      pattern: "morphToMany("
+      search_patterns:
+        - "extends Pivot"
+        - "extends MorphPivot"
+    manual_steps:
+      - "Find custom pivot model classes"
+      - "Explicitly define $table property if table names don't match"
+    docs_url: "https://laravel.com/docs/13.x/upgrade#polymorphic-pivot-table-name-generation"
 
   - id: php-83-required
     severity: high
     title: "PHP 8.3 minimum required"
-    description: "Laravel 13 requires PHP 8.3.0 or greater."
+    description: "Laravel 13 drops support for PHP 8.2 and requires PHP 8.3 or higher."
     detection:
-      type: config_value
-      file: composer.json
-      key: require.php
+      type: advisory
     manual_steps:
       - "Upgrade PHP to 8.3+"
       - "Review deprecated PHP 8.2 features in your code"
-
-  - id: deprecated-route-helpers
-    severity: medium
-    title: "Deprecated route helper functions removed"
-    description: "Route helper functions deprecated in Laravel 12 are removed in 13."
-    detection:
-      type: code_pattern
-      pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
-    manual_steps:
-      - "Review and update any deprecated route helper usage"
-      - "Check Laravel 13 upgrade guide when released"
-
-  - id: minimum-symfony-7
-    severity: medium
-    title: "Symfony 7.x components required"
-    description: "Laravel 13 requires Symfony 7.x components minimum."
-    detection:
-      type: code_pattern
-      pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
-    manual_steps:
-      - "Ensure all Symfony component dependencies are compatible with 7.x"
-      - "Update custom middleware and service providers that extend Symfony classes"
-
-  - id: notice-laravel-13-unreleased
-    severity: low
-    title: "Laravel 13 has not been released yet"
-    description: "These rules are preliminary. Update this package when Laravel 13 is officially released."
-    detection:
-      type: code_pattern
-      pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
-    manual_steps:
-      - "Check https://laravel.com/docs/13.x/upgrade when available"
-      - "Run: composer update vocweb/laravel-upgrade-pilot to get updated rules"
+    docs_url: "https://laravel.com/docs/13.x/upgrade"
