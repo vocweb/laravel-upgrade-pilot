@@ -197,7 +197,7 @@ class CodeScanner
             return ['files' => [], 'count' => 0];
         }
 
-        $composer = json_decode(File::get($composerFile), true);
+        $composer = json_decode(file_get_contents($composerFile), true);
         $package = $detection['package'] ?? null;
         $constraint = $detection['constraint'] ?? null;
 
