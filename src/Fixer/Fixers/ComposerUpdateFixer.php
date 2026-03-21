@@ -121,33 +121,44 @@ class ComposerUpdateFixer implements FixerInterface
         }
 
         $section = $this->findPackageSection($composerJson, $package);
+        $currentConstraint = $section !== null ? ($composerJson[$section][$package] ?? '') : '';
+        $diff = $currentConstraint !== ''
+            ? $this->generateDiff($composerPath, $package, $currentConstraint, $constraint, $section ?? 'require')
+            : '';
 
-        if ($section === null) {
+        // Run composer require to properly update the package
+        $isDevSection = $section === 'require-dev';
+        $command = sprintf(
+            'cd %s && composer require %s%s --no-interaction --no-scripts 2>&1',
+            escapeshellarg($basePath),
+            $isDevSection ? '--dev ' : '',
+            escapeshellarg("{$package}:{$constraint}"),
+        );
+
+        $output = [];
+        $exitCode = 0;
+        exec($command, $output, $exitCode);
+        $outputText = implode("\n", $output);
+
+        if ($exitCode !== 0) {
             return new FixResult(
                 changeId: $changeId,
                 fixerType: 'composer_update',
                 applied: false,
-                description: "Package \"{$package}\" not found in composer.json.",
+                description: "Failed to run: composer require {$package}:{$constraint}",
+                filesModified: [],
+                diff: $outputText,
+                error: "composer require exited with code {$exitCode}:\n{$outputText}",
             );
         }
-
-        $currentConstraint = $composerJson[$section][$package];
-        $diff = $this->generateDiff($composerPath, $package, $currentConstraint, $constraint, $section);
-
-        $composerJson[$section][$package] = $constraint;
-
-        file_put_contents(
-            $composerPath,
-            json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n",
-        );
 
         return new FixResult(
             changeId: $changeId,
             fixerType: 'composer_update',
             applied: true,
-            description: "Updated \"{$package}\" from \"{$currentConstraint}\" to \"{$constraint}\" in {$section}.",
-            filesModified: ['composer.json'],
-            diff: $diff,
+            description: "Ran: composer require {$package}:{$constraint}" . ($currentConstraint !== '' ? " (was {$currentConstraint})" : ''),
+            filesModified: ['composer.json', 'composer.lock'],
+            diff: $diff !== '' ? $diff . "\n\n" . $outputText : $outputText,
         );
     }
 

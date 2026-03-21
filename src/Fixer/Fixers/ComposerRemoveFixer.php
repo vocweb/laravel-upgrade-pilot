@@ -132,25 +132,39 @@ class ComposerRemoveFixer implements FixerInterface
         $currentConstraint = $composerJson[$section][$package];
         $diff = $this->generateDiff($package, $currentConstraint, $section);
 
-        unset($composerJson[$section][$package]);
-
-        // Remove empty section if no packages remain
-        if (empty($composerJson[$section])) {
-            unset($composerJson[$section]);
-        }
-
-        file_put_contents(
-            $composerPath,
-            json_encode($composerJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n",
+        // Run composer remove to properly uninstall the package
+        $isDevSection = $section === 'require-dev';
+        $command = sprintf(
+            'cd %s && composer remove %s%s --no-interaction --no-scripts 2>&1',
+            escapeshellarg($basePath),
+            $isDevSection ? '--dev ' : '',
+            escapeshellarg($package),
         );
+
+        $output = [];
+        $exitCode = 0;
+        exec($command, $output, $exitCode);
+        $outputText = implode("\n", $output);
+
+        if ($exitCode !== 0) {
+            return new FixResult(
+                changeId: $changeId,
+                fixerType: 'composer_remove',
+                applied: false,
+                description: "Failed to run: composer remove {$package}",
+                filesModified: [],
+                diff: $outputText,
+                error: "composer remove exited with code {$exitCode}:\n{$outputText}",
+            );
+        }
 
         return new FixResult(
             changeId: $changeId,
             fixerType: 'composer_remove',
             applied: true,
-            description: "Removed \"{$package}\" (\"{$currentConstraint}\") from {$section}.",
-            filesModified: ['composer.json'],
-            diff: $diff,
+            description: "Ran: composer remove {$package} (was {$currentConstraint} in {$section})",
+            filesModified: ['composer.json', 'composer.lock'],
+            diff: $diff . "\n\n" . $outputText,
         );
     }
 

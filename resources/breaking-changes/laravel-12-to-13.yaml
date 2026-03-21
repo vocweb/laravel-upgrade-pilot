@@ -18,6 +18,19 @@ version:
     - xml
 
 breaking_changes:
+  - id: laravel-framework-13
+    severity: high
+    title: "Update laravel/framework to ^13.0"
+    description: "Laravel 13 requires laravel/framework ^13.0."
+    detection:
+      type: composer
+      package: laravel/framework
+      constraint: "<13.0"
+    auto_fix:
+      type: composer_update
+      package: laravel/framework
+      constraint: "^13.0"
+
   - id: php-83-required
     severity: high
     title: "PHP 8.3 minimum required"
@@ -55,10 +68,10 @@ breaking_changes:
   - id: notice-laravel-13-unreleased
     severity: low
     title: "Laravel 13 has not been released yet"
-    description: "These rules are preliminary. Update this file when Laravel 13 is officially released."
+    description: "These rules are preliminary. Update this package when Laravel 13 is officially released."
     detection:
       type: code_pattern
       pattern: "DO_NOT_MATCH_ADVISORY_ONLY"
     manual_steps:
       - "Check https://laravel.com/docs/13.x/upgrade when available"
-      - "Run: composer require vocweb/laravel-upgrade-pilot --update to get updated rules"
+      - "Run: composer update vocweb/laravel-upgrade-pilot to get updated rules"

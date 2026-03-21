@@ -28,14 +28,11 @@ class UpgradeAssistantTest extends TestCase
         $this->tempDir = sys_get_temp_dir() . '/upgrade-assistant-test-' . bin2hex(random_bytes(8));
         mkdir($this->tempDir, 0755, true);
 
-        // Create a composer.json with a package to update
+        // Create a PHP file with a known pattern for code_replace tests
+        mkdir($this->tempDir . '/app/Jobs', 0755, true);
         file_put_contents(
-            $this->tempDir . '/composer.json',
-            json_encode([
-                'require' => [
-                    'laravel/framework' => '^10.0',
-                ],
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
+            $this->tempDir . '/app/Jobs/ProcessOrder.php',
+            "<?php\n\nnamespace App\\Jobs;\n\nclass ProcessOrder\n{\n    public function handle()\n    {\n        ProcessOrder::dispatchNow(\$this);\n    }\n}\n",
         );
 
         $this->sessionManager = new SessionManager();
@@ -60,15 +57,19 @@ class UpgradeAssistantTest extends TestCase
     {
         $analysis = $this->makeAnalysisResult([
             [
-                'id' => 'update-laravel-framework',
-                'title' => 'Update laravel/framework',
-                'description' => 'Update laravel/framework constraint',
+                'id' => 'dispatch-now',
+                'title' => 'Replace dispatchNow',
+                'description' => 'Use dispatchSync instead of dispatchNow',
                 'severity' => 'high',
                 'auto_fix' => [
-                    'type' => 'composer_update',
-                    'package' => 'laravel/framework',
-                    'constraint' => '^11.0',
+                    'type' => 'code_replace',
+                    'search' => 'dispatchNow(',
+                    'replace' => 'dispatchSync(',
                 ],
+                'matched_files' => [
+                    ['file' => 'app/Jobs/ProcessOrder.php', 'matches' => [['line' => 9, 'pattern' => 'dispatchNow(', 'match' => 'dispatchNow(']]],
+                ],
+                'match_count' => 1,
             ],
         ]);
 
@@ -79,7 +80,7 @@ class UpgradeAssistantTest extends TestCase
         $this->assertSame(SessionStatus::InProgress, $session->status);
         $this->assertSame(1, $session->plan->totalSteps);
         $this->assertCount(1, $session->plan->phases['simple_fix']);
-        $this->assertSame('update-laravel-framework', $session->plan->phases['simple_fix'][0]->id());
+        $this->assertSame('dispatch-now', $session->plan->phases['simple_fix'][0]->id());
 
         // Session should be persisted
         $this->assertTrue($this->sessionManager->exists($this->tempDir));
@@ -89,15 +90,19 @@ class UpgradeAssistantTest extends TestCase
     {
         $analysis = $this->makeAnalysisResult([
             [
-                'id' => 'update-laravel-framework',
-                'title' => 'Update laravel/framework',
-                'description' => 'Update laravel/framework constraint',
+                'id' => 'dispatch-now',
+                'title' => 'Replace dispatchNow',
+                'description' => 'Use dispatchSync instead of dispatchNow',
                 'severity' => 'high',
                 'auto_fix' => [
-                    'type' => 'composer_update',
-                    'package' => 'laravel/framework',
-                    'constraint' => '^11.0',
+                    'type' => 'code_replace',
+                    'search' => 'dispatchNow(',
+                    'replace' => 'dispatchSync(',
                 ],
+                'matched_files' => [
+                    ['file' => 'app/Jobs/ProcessOrder.php', 'matches' => [['line' => 9, 'pattern' => 'dispatchNow(', 'match' => 'dispatchNow(']]],
+                ],
+                'match_count' => 1,
             ],
         ]);
 
@@ -106,29 +111,34 @@ class UpgradeAssistantTest extends TestCase
 
         $this->assertNotNull($result);
         $this->assertTrue($result->success);
-        $this->assertSame('update-laravel-framework', $result->stepId);
+        $this->assertSame('dispatch-now', $result->stepId);
 
         // Step should be marked completed
-        $this->assertSame('completed', $session->getStepStatus('update-laravel-framework'));
+        $this->assertSame('completed', $session->getStepStatus('dispatch-now'));
 
-        // composer.json should be updated
-        $composerJson = json_decode(file_get_contents($this->tempDir . '/composer.json'), true);
-        $this->assertSame('^11.0', $composerJson['require']['laravel/framework']);
+        // PHP file should be updated with dispatchSync
+        $content = file_get_contents($this->tempDir . '/app/Jobs/ProcessOrder.php');
+        $this->assertStringContainsString('dispatchSync(', $content);
+        $this->assertStringNotContainsString('dispatchNow(', $content);
     }
 
     public function test_execute_next_returns_null_when_all_complete(): void
     {
         $analysis = $this->makeAnalysisResult([
             [
-                'id' => 'update-laravel-framework',
-                'title' => 'Update laravel/framework',
-                'description' => 'Update laravel/framework constraint',
+                'id' => 'dispatch-now',
+                'title' => 'Replace dispatchNow',
+                'description' => 'Use dispatchSync instead of dispatchNow',
                 'severity' => 'high',
                 'auto_fix' => [
-                    'type' => 'composer_update',
-                    'package' => 'laravel/framework',
-                    'constraint' => '^11.0',
+                    'type' => 'code_replace',
+                    'search' => 'dispatchNow(',
+                    'replace' => 'dispatchSync(',
                 ],
+                'matched_files' => [
+                    ['file' => 'app/Jobs/ProcessOrder.php', 'matches' => [['line' => 9, 'pattern' => 'dispatchNow(', 'match' => 'dispatchNow(']]],
+                ],
+                'match_count' => 1,
             ],
         ]);
 
@@ -149,42 +159,50 @@ class UpgradeAssistantTest extends TestCase
     {
         $analysis = $this->makeAnalysisResult([
             [
-                'id' => 'update-laravel-framework',
-                'title' => 'Update laravel/framework',
-                'description' => 'Update laravel/framework constraint',
+                'id' => 'dispatch-now',
+                'title' => 'Replace dispatchNow',
+                'description' => 'Use dispatchSync instead of dispatchNow',
                 'severity' => 'high',
                 'auto_fix' => [
-                    'type' => 'composer_update',
-                    'package' => 'laravel/framework',
-                    'constraint' => '^11.0',
+                    'type' => 'code_replace',
+                    'search' => 'dispatchNow(',
+                    'replace' => 'dispatchSync(',
                 ],
+                'matched_files' => [
+                    ['file' => 'app/Jobs/ProcessOrder.php', 'matches' => [['line' => 9, 'pattern' => 'dispatchNow(', 'match' => 'dispatchNow(']]],
+                ],
+                'match_count' => 1,
             ],
         ]);
 
         $session = $this->assistant->start($analysis, $this->tempDir);
-        $this->assistant->skip($session, 'update-laravel-framework');
+        $this->assistant->skip($session, 'dispatch-now');
 
-        $this->assertSame('skipped', $session->getStepStatus('update-laravel-framework'));
+        $this->assertSame('skipped', $session->getStepStatus('dispatch-now'));
 
         // Session should be saved (reload and verify)
         $loaded = $this->sessionManager->load($this->tempDir);
         $this->assertNotNull($loaded);
-        $this->assertSame('skipped', $loaded->getStepStatus('update-laravel-framework'));
+        $this->assertSame('skipped', $loaded->getStepStatus('dispatch-now'));
     }
 
     public function test_session_saved_after_each_operation(): void
     {
         $analysis = $this->makeAnalysisResult([
             [
-                'id' => 'update-laravel-framework',
-                'title' => 'Update laravel/framework',
-                'description' => 'Update constraint',
+                'id' => 'dispatch-now',
+                'title' => 'Replace dispatchNow',
+                'description' => 'Use dispatchSync instead of dispatchNow',
                 'severity' => 'high',
                 'auto_fix' => [
-                    'type' => 'composer_update',
-                    'package' => 'laravel/framework',
-                    'constraint' => '^11.0',
+                    'type' => 'code_replace',
+                    'search' => 'dispatchNow(',
+                    'replace' => 'dispatchSync(',
                 ],
+                'matched_files' => [
+                    ['file' => 'app/Jobs/ProcessOrder.php', 'matches' => [['line' => 9, 'pattern' => 'dispatchNow(', 'match' => 'dispatchNow(']]],
+                ],
+                'match_count' => 1,
             ],
             [
                 'id' => 'manual-check',
@@ -207,7 +225,7 @@ class UpgradeAssistantTest extends TestCase
 
         // Reload and verify step status persisted
         $loaded = $this->sessionManager->load($this->tempDir);
-        $this->assertSame('completed', $loaded->getStepStatus('update-laravel-framework'));
+        $this->assertSame('completed', $loaded->getStepStatus('dispatch-now'));
         $this->assertSame('pending', $loaded->getStepStatus('manual-check'));
 
         // Skip second step

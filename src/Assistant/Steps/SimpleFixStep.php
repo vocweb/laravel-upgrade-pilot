@@ -85,7 +85,11 @@ class SimpleFixStep implements UpgradeStepInterface
     public function verify(string $basePath): VerificationResult
     {
         $matchedFiles = $this->changeData['matched_files'] ?? [];
-        $phpFiles = array_filter($matchedFiles, fn (string $file): bool => str_ends_with($file, '.php'));
+        $filePaths = array_map(
+            fn (array $entry): string => $entry['file'] ?? '',
+            $matchedFiles,
+        );
+        $phpFiles = array_filter($filePaths, fn (string $file): bool => str_ends_with($file, '.php'));
 
         $checks = [];
         $errors = [];

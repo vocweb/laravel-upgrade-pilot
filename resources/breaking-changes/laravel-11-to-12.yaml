@@ -18,6 +18,20 @@ version:
     - xml
 
 breaking_changes:
+  - id: laravel-framework-12
+    severity: high
+    title: "Update laravel/framework to ^12.0"
+    description: "Laravel 12 requires laravel/framework ^12.0."
+    detection:
+      type: composer
+      package: laravel/framework
+      constraint: "<12.0"
+    auto_fix:
+      type: composer_update
+      package: laravel/framework
+      constraint: "^12.0"
+    docs_url: "https://laravel.com/docs/12.x/upgrade"
+
   - id: carbon-3-required
     severity: high
     title: "Carbon 2.x support removed"
