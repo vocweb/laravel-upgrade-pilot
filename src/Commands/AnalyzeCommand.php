@@ -5,9 +5,11 @@ namespace vocweb\UpgradePilot\Commands;
 use Illuminate\Console\Command;
 use vocweb\UpgradePilot\Analysis\AnalysisResult;
 use vocweb\UpgradePilot\Analysis\ProjectAnalyzer;
+use vocweb\UpgradePilot\Commands\Concerns\OutputCompatibility;
 
 class AnalyzeCommand extends Command
 {
+    use OutputCompatibility;
     protected $signature = 'upgrade:analyze
         {--target= : Target Laravel major version (e.g., 13)}
         {--json : Output as JSON}
@@ -20,13 +22,13 @@ class AnalyzeCommand extends Command
         $target = $this->option('target') ? (int) $this->option('target') : null;
         $basePath = $this->option('path') ?: null;
 
-        $this->components->info('Laravel Upgrade Pilot — Analyzing your project...');
+        $this->outputInfo('Laravel Upgrade Pilot — Analyzing your project...');
         $this->newLine();
 
         try {
             $result = $analyzer->analyze($target, $basePath);
         } catch (\RuntimeException $e) {
-            $this->components->error($e->getMessage());
+            $this->outputError($e->getMessage());
 
             return self::FAILURE;
         }
@@ -65,23 +67,23 @@ class AnalyzeCommand extends Command
             default => '❓',
         };
 
-        $this->components->twoColumnDetail(
+        $this->outputTwoColumnDetail(
             '<fg=cyan;options=bold>Current Version</>',
             "Laravel {$result->currentVersion}"
         );
-        $this->components->twoColumnDetail(
+        $this->outputTwoColumnDetail(
             '<fg=cyan;options=bold>Target Version</>',
             "Laravel {$result->targetMajor}.x"
         );
-        $this->components->twoColumnDetail(
+        $this->outputTwoColumnDetail(
             '<fg=cyan;options=bold>Risk Score</>',
             "{$riskEmoji} <fg={$riskColor};options=bold>{$result->riskScore}/10 (" . strtoupper($result->riskLevel) . ')</>'
         );
-        $this->components->twoColumnDetail(
+        $this->outputTwoColumnDetail(
             '<fg=cyan;options=bold>Estimated Effort</>',
             $result->estimatedEffort
         );
-        $this->components->twoColumnDetail(
+        $this->outputTwoColumnDetail(
             '<fg=cyan;options=bold>Auto-fixable</>',
             round($result->autoFixablePercent) . '%'
         );
@@ -90,15 +92,15 @@ class AnalyzeCommand extends Command
 
     protected function renderPhpCheck(AnalysisResult $result): void
     {
-        $this->components->info('PHP Compatibility');
+        $this->outputInfo('PHP Compatibility');
 
         if ($result->phpCompatible) {
-            $this->components->twoColumnDetail(
+            $this->outputTwoColumnDetail(
                 "  PHP {$result->phpVersion}",
                 '<fg=green>✓ Compatible</> (requires ' . $result->requiredPhpVersion . '+)'
             );
         } else {
-            $this->components->twoColumnDetail(
+            $this->outputTwoColumnDetail(
                 "  PHP {$result->phpVersion}",
                 '<fg=red>✗ Incompatible</> (requires ' . $result->requiredPhpVersion . '+)'
             );
@@ -106,7 +108,7 @@ class AnalyzeCommand extends Command
 
         if (! empty($result->missingExtensions)) {
             foreach ($result->missingExtensions as $ext) {
-                $this->components->twoColumnDetail(
+                $this->outputTwoColumnDetail(
                     "  ext-{$ext}",
                     '<fg=yellow>⚠ Missing (recommended)</>'
                 );
@@ -119,13 +121,13 @@ class AnalyzeCommand extends Command
     protected function renderPackageIssues(AnalysisResult $result): void
     {
         if ($result->packageIssues->isEmpty()) {
-            $this->components->info('Package Compatibility — <fg=green>All packages compatible</>');
+            $this->outputInfo('Package Compatibility — <fg=green>All packages compatible</>');
             $this->newLine();
 
             return;
         }
 
-        $this->components->info("Package Compatibility — {$result->packageIssues->count()} issue(s)");
+        $this->outputInfo("Package Compatibility — {$result->packageIssues->count()} issue(s)");
 
         foreach ($result->packageIssues as $pkg) {
             $icon = match ($pkg['status']) {
@@ -141,7 +143,7 @@ class AnalyzeCommand extends Command
                 $detail .= " → <fg=white>{$pkg['latest_version']}</>";
             }
 
-            $this->components->twoColumnDetail(
+            $this->outputTwoColumnDetail(
                 "  {$icon} {$pkg['name']} {$detail}",
                 "<fg=gray>{$pkg['message']}</>"
             );
@@ -157,7 +159,7 @@ class AnalyzeCommand extends Command
     protected function renderBreakingChanges(AnalysisResult $result): void
     {
         if ($result->breakingChanges->isEmpty()) {
-            $this->components->info('Breaking Changes — <fg=green>None detected</>');
+            $this->outputInfo('Breaking Changes — <fg=green>None detected</>');
             $this->newLine();
 
             return;
@@ -167,7 +169,7 @@ class AnalyzeCommand extends Command
         $medium = $result->mediumSeverityCount();
         $low = $result->lowSeverityCount();
 
-        $this->components->info("Breaking Changes — {$result->breakingChanges->count()} found");
+        $this->outputInfo("Breaking Changes — {$result->breakingChanges->count()} found");
 
         if ($high > 0) {
             $this->line("  <fg=red;options=bold>🔴 HIGH ({$high})</>");
@@ -224,7 +226,7 @@ class AnalyzeCommand extends Command
             return;
         }
 
-        $this->components->info("Structure Changes — {$structural->count()} found");
+        $this->outputInfo("Structure Changes — {$structural->count()} found");
 
         foreach ($structural as $diff) {
             $icon = match ($diff['severity']) {
@@ -241,7 +243,7 @@ class AnalyzeCommand extends Command
 
     protected function renderSummary(AnalysisResult $result): void
     {
-        $this->components->info('Summary');
+        $this->outputInfo('Summary');
 
         $rows = [
             ['Breaking Changes', $result->stats['total_breaking_changes']],
@@ -254,7 +256,7 @@ class AnalyzeCommand extends Command
         $this->table(['Check', 'Count'], $rows);
 
         $this->newLine();
-        $this->components->info('Next steps:');
+        $this->outputInfo('Next steps:');
         $this->line('  1. Run <fg=cyan>php artisan upgrade:report --format=html</> for detailed file-by-file report');
         $this->line('  2. Fix <fg=red>HIGH</> severity issues first');
         $this->line('  3. Update incompatible packages');

@@ -6,9 +6,11 @@ namespace vocweb\UpgradePilot\Commands;
 
 use Illuminate\Console\Command;
 use vocweb\UpgradePilot\Analysis\ProjectAnalyzer;
+use vocweb\UpgradePilot\Commands\Concerns\OutputCompatibility;
 
 class CiCommand extends Command
 {
+    use OutputCompatibility;
     protected $signature = 'upgrade:ci
         {--target= : Target Laravel major version (e.g., 13)}
         {--max-risk=6 : Maximum acceptable risk score (0-10)}
@@ -33,7 +35,7 @@ class CiCommand extends Command
                     'message' => $e->getMessage(),
                 ], JSON_PRETTY_PRINT));
             } else {
-                $this->components->error($e->getMessage());
+                $this->outputError($e->getMessage());
             }
             return self::FAILURE;
         }
@@ -54,18 +56,18 @@ class CiCommand extends Command
             ], JSON_PRETTY_PRINT));
         } else {
             $statusIcon = $passed ? '✅' : '❌';
-            $this->components->info("Laravel Upgrade Pilot — CI Check");
+            $this->outputInfo("Laravel Upgrade Pilot — CI Check");
             $this->newLine();
-            $this->components->twoColumnDetail('Status', "{$statusIcon} " . ($passed ? 'PASS' : 'FAIL'));
-            $this->components->twoColumnDetail('Risk Score', "{$result->riskScore}/{$maxRisk} (max allowed)");
-            $this->components->twoColumnDetail('Risk Level', strtoupper($result->riskLevel));
-            $this->components->twoColumnDetail('Breaking Changes', (string) $result->breakingChanges->count());
-            $this->components->twoColumnDetail('Package Issues', (string) $result->packageIssues->count());
-            $this->components->twoColumnDetail('Auto-fixable', round($result->autoFixablePercent) . '%');
+            $this->outputTwoColumnDetail('Status', "{$statusIcon} " . ($passed ? 'PASS' : 'FAIL'));
+            $this->outputTwoColumnDetail('Risk Score', "{$result->riskScore}/{$maxRisk} (max allowed)");
+            $this->outputTwoColumnDetail('Risk Level', strtoupper($result->riskLevel));
+            $this->outputTwoColumnDetail('Breaking Changes', (string) $result->breakingChanges->count());
+            $this->outputTwoColumnDetail('Package Issues', (string) $result->packageIssues->count());
+            $this->outputTwoColumnDetail('Auto-fixable', round($result->autoFixablePercent) . '%');
 
             if (!$passed) {
                 $this->newLine();
-                $this->components->error(
+                $this->outputError(
                     "Risk score {$result->riskScore} exceeds maximum {$maxRisk}. Run 'php artisan upgrade:analyze' for details."
                 );
             }

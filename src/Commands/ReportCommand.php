@@ -5,10 +5,12 @@ namespace vocweb\UpgradePilot\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use vocweb\UpgradePilot\Analysis\ProjectAnalyzer;
+use vocweb\UpgradePilot\Commands\Concerns\OutputCompatibility;
 use vocweb\UpgradePilot\Report\ReportGenerator;
 
 class ReportCommand extends Command
 {
+    use OutputCompatibility;
     protected $signature = 'upgrade:report
         {--target= : Target Laravel major version}
         {--format=html : Report format (html, json, markdown)}
@@ -21,12 +23,12 @@ class ReportCommand extends Command
         $target = $this->option('target') ? (int) $this->option('target') : null;
         $format = $this->option('format');
 
-        $this->components->info('Generating upgrade report...');
+        $this->outputInfo('Generating upgrade report...');
 
         try {
             $result = $analyzer->analyze($target);
         } catch (\RuntimeException $e) {
-            $this->components->error($e->getMessage());
+            $this->outputError($e->getMessage());
 
             return self::FAILURE;
         }
@@ -53,7 +55,7 @@ class ReportCommand extends Command
 
         File::put($outputPath, $content);
 
-        $this->components->info("Report saved to: {$outputPath}");
+        $this->outputInfo("Report saved to: {$outputPath}");
 
         if ($format === 'html') {
             $this->line("  Open in browser: <fg=cyan>file://{$outputPath}</>");

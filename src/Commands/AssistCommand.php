@@ -12,9 +12,11 @@ use vocweb\UpgradePilot\Assistant\DTOs\StepResult;
 use vocweb\UpgradePilot\Assistant\DTOs\UpgradeSession;
 use vocweb\UpgradePilot\Assistant\Steps\ManualStep;
 use vocweb\UpgradePilot\Assistant\UpgradeAssistant;
+use vocweb\UpgradePilot\Commands\Concerns\OutputCompatibility;
 
 class AssistCommand extends Command
 {
+    use OutputCompatibility;
     protected $signature = 'upgrade:assist
         {target? : Target Laravel major version}
         {--resume : Resume a paused session}
@@ -52,12 +54,12 @@ class AssistCommand extends Command
             $session = $assistant->resume($basePath);
 
             if ($session === null) {
-                $this->components->error('No existing session found. Start a new session with: php artisan upgrade:assist {target}');
+                $this->outputError('No existing session found. Start a new session with: php artisan upgrade:assist {target}');
 
                 return self::FAILURE;
             }
 
-            $this->components->info("Resumed session: {$session->id}");
+            $this->outputInfo("Resumed session: {$session->id}");
             $this->renderProgress($session);
             $this->newLine();
 
@@ -74,27 +76,27 @@ class AssistCommand extends Command
         $target = $this->argument('target');
 
         if ($target === null) {
-            $this->components->error('Target Laravel version is required. Usage: php artisan upgrade:assist {target}');
+            $this->outputError('Target Laravel version is required. Usage: php artisan upgrade:assist {target}');
 
             return self::FAILURE;
         }
 
         $targetMajor = (int) $target;
 
-        $this->components->info("Laravel Upgrade Pilot — Starting upgrade assistant for Laravel {$targetMajor}.x...");
+        $this->outputInfo("Laravel Upgrade Pilot — Starting upgrade assistant for Laravel {$targetMajor}.x...");
         $this->newLine();
 
         try {
             $result = $analyzer->analyze($targetMajor, $basePath);
         } catch (\RuntimeException $e) {
-            $this->components->error($e->getMessage());
+            $this->outputError($e->getMessage());
 
             return self::FAILURE;
         }
 
         $session = $assistant->start($result, $basePath);
 
-        $this->components->info("Session created: {$session->id}");
+        $this->outputInfo("Session created: {$session->id}");
         $this->renderProgress($session);
         $this->newLine();
 
@@ -112,13 +114,13 @@ class AssistCommand extends Command
         $session = $assistant->resume($basePath);
 
         if ($session === null) {
-            $this->components->error('No existing session found.');
+            $this->outputError('No existing session found.');
 
             return self::FAILURE;
         }
 
-        $this->components->info("Session: {$session->id}");
-        $this->components->twoColumnDetail('Status', $this->formatStatus($session->status));
+        $this->outputInfo("Session: {$session->id}");
+        $this->outputTwoColumnDetail('Status', $this->formatStatus($session->status));
         $this->renderProgress($session);
         $this->newLine();
         $this->renderPlanTable($session);
@@ -131,19 +133,19 @@ class AssistCommand extends Command
         $session = $assistant->resume($basePath);
 
         if ($session === null) {
-            $this->components->error('No existing session found.');
+            $this->outputError('No existing session found.');
 
             return self::FAILURE;
         }
 
-        $this->components->info("Rolling back step: {$stepId}");
+        $this->outputInfo("Rolling back step: {$stepId}");
 
         $result = $assistant->rollbackStep($session, $stepId);
 
         if ($result) {
-            $this->components->info("Step \"{$stepId}\" rolled back successfully.");
+            $this->outputInfo("Step \"{$stepId}\" rolled back successfully.");
         } else {
-            $this->components->error("Failed to rollback step \"{$stepId}\". It may not have rollback data.");
+            $this->outputError("Failed to rollback step \"{$stepId}\". It may not have rollback data.");
         }
 
         return $result ? self::SUCCESS : self::FAILURE;
@@ -154,19 +156,19 @@ class AssistCommand extends Command
         $session = $assistant->resume($basePath);
 
         if ($session === null) {
-            $this->components->error('No existing session found.');
+            $this->outputError('No existing session found.');
 
             return self::FAILURE;
         }
 
-        $this->components->info('Rolling back the last completed step...');
+        $this->outputInfo('Rolling back the last completed step...');
 
         $result = $assistant->rollbackLast($session);
 
         if ($result) {
-            $this->components->info('Last completed step rolled back successfully.');
+            $this->outputInfo('Last completed step rolled back successfully.');
         } else {
-            $this->components->error('No completed step found to rollback.');
+            $this->outputError('No completed step found to rollback.');
         }
 
         return $result ? self::SUCCESS : self::FAILURE;
@@ -182,7 +184,7 @@ class AssistCommand extends Command
 
             if ($step === null) {
                 $this->newLine();
-                $this->components->info('All steps processed.');
+                $this->outputInfo('All steps processed.');
                 $this->renderProgress($session);
 
                 return self::SUCCESS;
@@ -304,11 +306,11 @@ class AssistCommand extends Command
     {
         $progress = $session->progress();
 
-        $this->components->twoColumnDetail(
+        $this->outputTwoColumnDetail(
             'Progress',
             "<fg=cyan>{$progress->percent()}%</> ({$progress->completed}/{$progress->total} completed)"
         );
-        $this->components->twoColumnDetail(
+        $this->outputTwoColumnDetail(
             'Breakdown',
             "<fg=green>{$progress->completed} done</>, "
             . "<fg=yellow>{$progress->skipped} skipped</>, "
@@ -377,11 +379,11 @@ class AssistCommand extends Command
     {
         $this->newLine();
         $this->line('<fg=cyan;options=bold>--- Next Step ---</>');
-        $this->components->twoColumnDetail('ID', $step->id());
-        $this->components->twoColumnDetail('Title', $step->title());
-        $this->components->twoColumnDetail('Severity', $this->formatSeverity($step->severity()));
-        $this->components->twoColumnDetail('Category', $step->category()->value);
-        $this->components->twoColumnDetail('Est. Effort', $step->estimatedEffort());
+        $this->outputTwoColumnDetail('ID', $step->id());
+        $this->outputTwoColumnDetail('Title', $step->title());
+        $this->outputTwoColumnDetail('Severity', $this->formatSeverity($step->severity()));
+        $this->outputTwoColumnDetail('Category', $step->category()->value);
+        $this->outputTwoColumnDetail('Est. Effort', $step->estimatedEffort());
     }
 
     protected function renderStepDetail(UpgradeStepInterface $step): void
