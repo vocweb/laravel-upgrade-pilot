@@ -6,11 +6,13 @@ namespace vocweb\UpgradePilot\Commands;
 
 use Illuminate\Console\Command;
 use vocweb\UpgradePilot\Analysis\ProjectAnalyzer;
+use vocweb\UpgradePilot\Commands\Concerns\OutputCompatibility;
 use vocweb\UpgradePilot\Fixer\FixerEngine;
 use vocweb\UpgradePilot\Fixer\FixResult;
 
 class FixCommand extends Command
 {
+    use OutputCompatibility;
     protected $signature = 'upgrade:fix
         {--target= : Target Laravel major version}
         {--dry-run : Preview changes without applying}
@@ -24,16 +26,16 @@ class FixCommand extends Command
         $basePath = $this->option('path') ?: base_path();
         $dryRun = (bool) $this->option('dry-run');
 
-        $this->components->info('Laravel Upgrade Pilot -- Auto-Fixer');
+        $this->outputInfo('Laravel Upgrade Pilot -- Auto-Fixer');
         $this->newLine();
 
         // 1. Run analysis to get breaking changes
-        $this->components->info('Analyzing project for breaking changes...');
+        $this->outputInfo('Analyzing project for breaking changes...');
 
         try {
             $result = $analyzer->analyze($target, $basePath);
         } catch (\RuntimeException $e) {
-            $this->components->error($e->getMessage());
+            $this->outputError($e->getMessage());
 
             return self::FAILURE;
         }
@@ -44,12 +46,12 @@ class FixCommand extends Command
         );
 
         if ($autoFixable->isEmpty()) {
-            $this->components->warn('No auto-fixable breaking changes detected.');
+            $this->outputWarn('No auto-fixable breaking changes detected.');
 
             return self::SUCCESS;
         }
 
-        $this->components->info(sprintf(
+        $this->outputInfo(sprintf(
             'Found %d auto-fixable breaking change(s) out of %d total.',
             $autoFixable->count(),
             $result->breakingChanges->count(),
@@ -70,7 +72,7 @@ class FixCommand extends Command
      */
     protected function handleDryRun(FixerEngine $fixer, \Illuminate\Support\Collection $changes, string $basePath): int
     {
-        $this->components->info('Dry-run mode -- previewing changes without applying.');
+        $this->outputInfo('Dry-run mode -- previewing changes without applying.');
         $this->newLine();
 
         $results = $fixer->preview($changes, $basePath);
@@ -94,12 +96,12 @@ class FixCommand extends Command
         $applicable = $previews->filter(fn (FixResult $r): bool => ! empty($r->diff));
 
         if ($applicable->isEmpty()) {
-            $this->components->warn('No applicable fixes found (search strings not present in matched files).');
+            $this->outputWarn('No applicable fixes found (search strings not present in matched files).');
 
             return self::SUCCESS;
         }
 
-        $this->components->info('The following fixes will be applied:');
+        $this->outputInfo('The following fixes will be applied:');
         $this->newLine();
 
         foreach ($applicable as $fixResult) {
@@ -107,13 +109,13 @@ class FixCommand extends Command
         }
 
         if (! $this->confirm('Do you want to apply these fixes?')) {
-            $this->components->warn('Aborted. No changes were made.');
+            $this->outputWarn('Aborted. No changes were made.');
 
             return self::SUCCESS;
         }
 
         $this->newLine();
-        $this->components->info('Applying fixes...');
+        $this->outputInfo('Applying fixes...');
         $this->newLine();
 
         $results = $fixer->apply($changes, $basePath);
@@ -192,21 +194,21 @@ class FixCommand extends Command
             ->unique()
             ->values();
 
-        $this->components->info('Summary');
+        $this->outputInfo('Summary');
 
         if ($dryRun) {
-            $this->components->twoColumnDetail('Fixes previewed', (string) $previewed);
-            $this->components->twoColumnDetail('Fixes skipped', (string) $skipped);
+            $this->outputTwoColumnDetail('Fixes previewed', (string) $previewed);
+            $this->outputTwoColumnDetail('Fixes skipped', (string) $skipped);
         } else {
-            $this->components->twoColumnDetail('Fixes applied', (string) $applied);
-            $this->components->twoColumnDetail('Fixes skipped', (string) $skipped);
+            $this->outputTwoColumnDetail('Fixes applied', (string) $applied);
+            $this->outputTwoColumnDetail('Fixes skipped', (string) $skipped);
         }
 
         if ($errors > 0) {
-            $this->components->twoColumnDetail('<fg=red>Errors</>', (string) $errors);
+            $this->outputTwoColumnDetail('<fg=red>Errors</>', (string) $errors);
         }
 
-        $this->components->twoColumnDetail('Files affected', (string) $allModifiedFiles->count());
+        $this->outputTwoColumnDetail('Files affected', (string) $allModifiedFiles->count());
 
         if ($dryRun) {
             $this->newLine();
@@ -215,7 +217,7 @@ class FixCommand extends Command
 
         if (! $dryRun && $applied > 0) {
             $this->newLine();
-            $this->components->warn('Remember to review the changes and run your test suite.');
+            $this->outputWarn('Remember to review the changes and run your test suite.');
         }
     }
 }

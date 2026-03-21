@@ -18,59 +18,109 @@ version:
     - xml
 
 breaking_changes:
-  - id: app-structure-slimmed
+  - id: kernel-to-bootstrap
     severity: high
-    title: "Application structure slimmed down"
-    description: "Laravel 11 removes Kernel classes and Exception Handler. Middleware and exception handling move to bootstrap/app.php."
+    title: "HTTP Kernel removed — migrate to bootstrap/app.php"
+    description: "Laravel 11 removes app/Http/Kernel.php. Middleware registration moves to bootstrap/app.php."
     detection:
       type: file_exists
-      path: app/Http/Kernel.php
-      should_exist: false
-    manual_steps:
-      - "Move middleware registration from app/Http/Kernel.php to bootstrap/app.php"
-      - "Move exception handling from app/Exceptions/Handler.php to bootstrap/app.php"
-      - "Move console commands from app/Console/Kernel.php to routes/console.php"
-      - "Note: Old structure still works in Laravel 11 — migration is optional"
+      path: "app/Http/Kernel.php"
+    transformer: kernel-to-bootstrap
     docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
 
-  - id: http-kernel-removed
-    severity: medium
-    title: "HTTP Kernel class deprecated"
-    description: "app/Http/Kernel.php is no longer used. Middleware registered in bootstrap/app.php."
+  - id: console-kernel-to-bootstrap
+    severity: high
+    title: "Console Kernel removed — migrate to bootstrap/app.php"
+    description: "Laravel 11 removes app/Console/Kernel.php. Schedule and commands move to bootstrap/app.php and routes/console.php."
     detection:
-      type: code_pattern
-      pattern: "App\\Http\\Kernel"
-      search_patterns:
-        - "class Kernel extends HttpKernel"
-        - "app/Http/Kernel.php"
-    manual_steps:
-      - "Move $middleware, $middlewareGroups, $middlewareAliases to bootstrap/app.php"
+      type: file_exists
+      path: "app/Console/Kernel.php"
+    transformer: console-kernel-to-bootstrap
+    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
 
-  - id: console-kernel-removed
-    severity: medium
-    title: "Console Kernel class deprecated"
-    description: "app/Console/Kernel.php no longer used. Schedule in routes/console.php."
+  - id: exception-handler-to-bootstrap
+    severity: high
+    title: "Exception Handler removed — migrate to bootstrap/app.php"
+    description: "Laravel 11 removes app/Exceptions/Handler.php. Exception handling moves to bootstrap/app.php."
     detection:
-      type: code_pattern
-      pattern: "App\\Console\\Kernel"
-      search_patterns:
-        - "class Kernel extends ConsoleKernel"
-    manual_steps:
-      - "Move schedule() definitions to routes/console.php"
-      - "Move commands() registrations to routes/console.php"
+      type: file_exists
+      path: "app/Exceptions/Handler.php"
+    transformer: exception-handler-to-bootstrap
+    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
 
-  - id: exception-handler-removed
+  - id: service-provider-consolidation
     severity: medium
-    title: "Exception Handler class deprecated"
-    description: "app/Exceptions/Handler.php removed. Configure exceptions in bootstrap/app.php."
+    title: "Service providers consolidated"
+    description: "Laravel 11 auto-discovers most service providers. Custom providers should be listed in bootstrap/providers.php."
     detection:
-      type: code_pattern
-      pattern: "App\\Exceptions\\Handler"
-      search_patterns:
-        - "class Handler extends ExceptionHandler"
+      type: file_exists
+      path: "app/Providers/RouteServiceProvider.php"
+    transformer: service-provider-consolidation
+    docs_url: "https://laravel.com/docs/11.x/upgrade#service-providers"
+
+  - id: middleware-trust-proxies
+    severity: medium
+    title: "TrustProxies middleware built-in"
+    description: "TrustProxies middleware is now built into the framework. Custom configuration moves to bootstrap/app.php."
+    detection:
+      type: file_exists
+      path: "app/Http/Middleware/TrustProxies.php"
+    transformer: middleware-trust-proxies
+    docs_url: "https://laravel.com/docs/11.x/upgrade#middleware"
+
+  - id: slim-skeleton-cleanup
+    severity: low
+    title: "Remove redundant skeleton files"
+    description: "Laravel 11 includes many middleware files built-in. Stock files can be safely removed."
+    detection:
+      type: file_exists
+      path: "app/Http/Middleware/Authenticate.php"
+    transformer: slim-skeleton-cleanup
+    docs_url: "https://laravel.com/docs/11.x/upgrade#application-structure"
+
+  - id: laravel-framework-11
+    severity: high
+    title: "Update laravel/framework to ^11.0"
+    description: "Laravel 11 requires laravel/framework ^11.0."
+    detection:
+      type: composer
+      package: laravel/framework
+      constraint: "<11.0"
+    auto_fix:
+      type: composer_update
+      package: laravel/framework
+      constraint: "^11.0"
+    docs_url: "https://laravel.com/docs/11.x/upgrade"
+
+  - id: php-82-minimum
+    severity: high
+    title: "PHP 8.2 minimum required"
+    description: "Laravel 11 requires PHP 8.2 or higher."
+    detection:
+      type: advisory
+    docs_url: "https://laravel.com/docs/11.x/upgrade#php-82"
+
+  - id: sqlite-minimum-version
+    severity: medium
+    title: "SQLite 3.35.0+ required"
+    description: "Laravel 11 requires SQLite 3.35.0 or higher for database operations."
+    detection:
+      type: advisory
     manual_steps:
-      - "Move exception rendering logic to bootstrap/app.php ->withExceptions()"
-      - "Move reportable/renderable callbacks"
+      - "Check SQLite version: sqlite3 --version"
+      - "Upgrade if below 3.35.0"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#sqlite"
+
+  - id: config-directory-optional
+    severity: low
+    title: "Config files now optional"
+    description: "In Laravel 11, config files are only needed when you want to override framework defaults. Publish only what you customize."
+    detection:
+      type: advisory
+    manual_steps:
+      - "Review config files and remove any that match framework defaults"
+      - "Use php artisan config:publish to selectively publish what you need"
+    docs_url: "https://laravel.com/docs/11.x/upgrade#configuration"
 
   - id: sanctum-passport-migrations
     severity: high
@@ -117,19 +167,6 @@ breaking_changes:
       - "Remove $total and $places arguments from double() and float() calls"
       - "Use $precision parameter for float() if needed"
     docs_url: "https://laravel.com/docs/11.x/upgrade#floating-point-types"
-
-  - id: config-files-simplified
-    severity: low
-    title: "Config files simplified"
-    description: "Laravel 11 uses fewer config files with cascading defaults."
-    detection:
-      type: file_exists
-      path: config/broadcasting.php
-      should_exist: true
-    manual_steps:
-      - "Review which config files are still needed"
-      - "Laravel 11 can work without most config files (uses framework defaults)"
-      - "Optional: remove config files that only contain default values"
 
   - id: password-rehashing
     severity: low

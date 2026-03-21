@@ -99,4 +99,32 @@ return [
     'custom_rule_providers' => [
         // \App\UpgradeRules\MyCustomRuleProvider::class,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Transformer Providers
+    |--------------------------------------------------------------------------
+    |
+    | Register custom transformer provider classes for complex upgrade transformations.
+    | These providers can add package-specific or organization-specific transformers.
+    |
+    */
+    'custom_transformer_providers' => [
+        // \App\UpgradeTransformers\MyTransformerProvider::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Upgrade Assistant
+    |--------------------------------------------------------------------------
+    |
+    | Settings for the interactive upgrade assistant.
+    |
+    */
+    'assistant' => [
+        'session_dir' => '.upgrade-pilot',
+        'auto_verify' => true,
+        'auto_rollback_on_verify_fail' => true,
+        'squash_commits_on_complete' => false,
+    ],
 ];
