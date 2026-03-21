@@ -175,24 +175,33 @@ class PackagistClient
     {
         $cacheKey = "upgrade-pilot:packagist:{$name}";
 
-        return Cache::remember($cacheKey, $this->cacheTtl, function () use ($name) {
-            try {
-                $response = Http::timeout($this->timeout)
-                    ->get($this->apiUrl . str_replace('/', '~', $name) . '.json');
+        $cached = Cache::get($cacheKey);
 
-                if ($response->successful()) {
-                    $data = $response->json();
+        if ($cached !== null) {
+            return $cached;
+        }
 
-                    return $data['packages'][$name] ?? null;
+        try {
+            $response = Http::timeout($this->timeout)
+                ->get($this->apiUrl . $name . '.json');
+
+            if ($response->successful()) {
+                $data = $response->json();
+                $packageData = $data['packages'][$name] ?? null;
+
+                if ($packageData !== null) {
+                    Cache::put($cacheKey, $packageData, $this->cacheTtl);
                 }
-            } catch (\Exception $e) {
-                Log::warning("UpgradePilot: Failed to fetch package data for {$name}", [
-                    'error' => $e->getMessage(),
-                ]);
-            }
 
-            return null;
-        });
+                return $packageData;
+            }
+        } catch (\Exception $e) {
+            Log::warning("UpgradePilot: Failed to fetch package data for {$name}", [
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return null;
     }
 
     /**
