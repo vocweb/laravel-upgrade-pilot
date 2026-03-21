@@ -128,27 +128,25 @@ class ComposerUpdateFixer implements FixerInterface
 
         // Run composer require to properly update the package
         $isDevSection = $section === 'require-dev';
-        $command = sprintf(
-            'cd %s && composer require %s%s --no-interaction --no-scripts 2>&1',
-            escapeshellarg($basePath),
-            $isDevSection ? '--dev ' : '',
-            escapeshellarg("{$package}:{$constraint}"),
-        );
+        $devFlag = $isDevSection ? '--dev ' : '';
+        $packageArg = escapeshellarg("{$package}:{$constraint}");
+        $command = "cd " . escapeshellarg($basePath) . " && composer require {$devFlag}{$packageArg} --no-interaction --with-all-dependencies";
 
-        $output = [];
+        // Use passthru for real-time output so user sees composer progress
+        echo "\n  Running: composer require {$package}:{$constraint}\n\n";
         $exitCode = 0;
-        exec($command, $output, $exitCode);
-        $outputText = implode("\n", $output);
+        passthru($command, $exitCode);
+        echo "\n";
 
         if ($exitCode !== 0) {
             return new FixResult(
                 changeId: $changeId,
                 fixerType: 'composer_update',
                 applied: false,
-                description: "Failed to run: composer require {$package}:{$constraint}",
+                description: "Failed: composer require {$package}:{$constraint}",
                 filesModified: [],
-                diff: $outputText,
-                error: "composer require exited with code {$exitCode}:\n{$outputText}",
+                diff: $diff,
+                error: "composer require exited with code {$exitCode}",
             );
         }
 
@@ -158,7 +156,7 @@ class ComposerUpdateFixer implements FixerInterface
             applied: true,
             description: "Ran: composer require {$package}:{$constraint}" . ($currentConstraint !== '' ? " (was {$currentConstraint})" : ''),
             filesModified: ['composer.json', 'composer.lock'],
-            diff: $diff !== '' ? $diff . "\n\n" . $outputText : $outputText,
+            diff: $diff,
         );
     }
 

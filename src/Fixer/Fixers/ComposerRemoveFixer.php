@@ -134,27 +134,25 @@ class ComposerRemoveFixer implements FixerInterface
 
         // Run composer remove to properly uninstall the package
         $isDevSection = $section === 'require-dev';
-        $command = sprintf(
-            'cd %s && composer remove %s%s --no-interaction --no-scripts 2>&1',
-            escapeshellarg($basePath),
-            $isDevSection ? '--dev ' : '',
-            escapeshellarg($package),
-        );
+        $devFlag = $isDevSection ? '--dev ' : '';
+        $packageArg = escapeshellarg($package);
+        $command = "cd " . escapeshellarg($basePath) . " && composer remove {$devFlag}{$packageArg} --no-interaction";
 
-        $output = [];
+        // Use passthru for real-time output so user sees composer progress
+        echo "\n  Running: composer remove {$package}\n\n";
         $exitCode = 0;
-        exec($command, $output, $exitCode);
-        $outputText = implode("\n", $output);
+        passthru($command, $exitCode);
+        echo "\n";
 
         if ($exitCode !== 0) {
             return new FixResult(
                 changeId: $changeId,
                 fixerType: 'composer_remove',
                 applied: false,
-                description: "Failed to run: composer remove {$package}",
+                description: "Failed: composer remove {$package}",
                 filesModified: [],
-                diff: $outputText,
-                error: "composer remove exited with code {$exitCode}:\n{$outputText}",
+                diff: $diff,
+                error: "composer remove exited with code {$exitCode}",
             );
         }
 
@@ -164,7 +162,7 @@ class ComposerRemoveFixer implements FixerInterface
             applied: true,
             description: "Ran: composer remove {$package} (was {$currentConstraint} in {$section})",
             filesModified: ['composer.json', 'composer.lock'],
-            diff: $diff . "\n\n" . $outputText,
+            diff: $diff,
         );
     }
 
